@@ -1,0 +1,34 @@
+{
+  "id": "./index.html",
+  "name": "Ṣudāḥ Dā‘iyah — Gema Seorang Pendakwah (Induk ABM Arab & Usrah BM)",
+  "short_name": "Ṣudāḥ Dā‘iyah",
+  "description": "Aplikasi Web-PWA Induk 2-dalam-1: ABM Bahasa Arab & Modul Usrah Fiqh Dakwah Syeikh Muḥammad Aḥmad al-Rāsyid (106 Bait Bertasykil Penuh & 636 Soalan Kuiz).",
+  "lang": "ms",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f4",
+  "theme_color": "#1b4332",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
