@@ -1,8 +1,8 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v5';
+const CACHE_NAME = 'sudah-al-daiyah-master-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3',
+  './styles.css?v=4',
   './app.js?v=3',
   './data.js?v=1',
   './manifest.json',

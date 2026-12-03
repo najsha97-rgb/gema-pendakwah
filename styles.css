@@ -87,7 +87,7 @@ body {
 
 /* Strict RTL + Right-to-Left First-Line Indent for Arabic Prose */
 .ar-text {
-  font-family: 'Traditional Arabic', 'Amiri', 'Scheherazade New', serif;
+  font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', serif;
   direction: rtl;
   unicode-bidi: isolate;
   text-align: right;
@@ -140,7 +140,7 @@ body {
   line-height: 1.2;
 }
 .brand-ar {
-  font-family: 'Traditional Arabic', 'Amiri', 'Scheherazade New', serif;
+  font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', serif;
   font-size: 1.48rem;
   font-weight: 700;
   color: #fde68a;
@@ -292,7 +292,7 @@ body {
   color: var(--primary);
 }
 .fasal-banner-ar {
-  font-family: 'Traditional Arabic', 'Amiri', serif;
+  font-family: 'Amiri', 'Traditional Arabic', serif;
   direction: rtl;
   font-weight: 700;
   font-size: 1.35rem;
@@ -324,7 +324,7 @@ body {
   margin-bottom: 6px;
 }
 .bait-verse-ar {
-  font-family: 'Traditional Arabic', 'Amiri', serif;
+  font-family: 'Amiri', 'Traditional Arabic', serif;
   direction: rtl;
   text-align: center;
   text-indent: 0;
