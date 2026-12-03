@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/amiri-arabic-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/amiri-arabic-700.woff2') format('woff2');
+}
+
 :root {
   --bg: #f3f7f4;
   --surface: #ffffff;
@@ -102,6 +118,13 @@ body {
   font-weight: 700;
   font-size: 1.05rem;
   line-height: 1.2;
+}
+.brand-ar {
+  font-family: 'Traditional Arabic', 'Amiri', 'Scheherazade New', serif;
+  font-size: 1.48rem;
+  font-weight: 700;
+  color: #fde68a;
+  margin-right: 4px;
 }
 .brand-sub {
   font-size: 0.78rem;
