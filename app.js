@@ -237,14 +237,31 @@
   // --- Pemilih & Bacaan Suara Arab Fusha + Bacaan Suara Melayu Malaysia ---
   let selectedArabicVoiceName = safeGetStorage('abm_ar_voice_v5', '');
 
+  function getVoiceScore(v) {
+    const name = (v.name || '').toLowerCase();
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    const isOnline = /online|natural/.test(name);
+    if (/hamed/.test(name) && isOnline) return 1;
+    if (/zariyah|salma|shakir|bassel|hamdan|omar|layla/.test(name) && isOnline) return 2;
+    if (isOnline) return 3;
+    if (/maged|tarik|laila/.test(name)) return 4;
+    if (/google/.test(name)) return 5;
+    if (/hamed/.test(name)) return 6;
+    if (/naayf|zariyah|salma|shakir/.test(name)) return 7;
+    if (lang === 'ar-sa') return 8;
+    return 9;
+  }
+
   function getPureArabicVoices() {
     if (!('speechSynthesis' in window)) return [];
     const all = window.speechSynthesis.getVoices();
-    return all.filter(v => {
-      const lang = (v.lang || '').toLowerCase().replace('_', '-');
-      const name = (v.name || '').toLowerCase();
-      return lang.startsWith('ar') || name.includes('arabic') || name.includes('hamed') || name.includes('zariyah') || name.includes('shakir') || name.includes('naayf') || name.includes('tariq') || name.includes('salma');
-    });
+    return all
+      .filter(v => {
+        const lang = (v.lang || '').toLowerCase().replace('_', '-');
+        const name = (v.name || '').toLowerCase();
+        return lang.startsWith('ar') || name.includes('arabic') || name.includes('hamed') || name.includes('zariyah') || name.includes('shakir') || name.includes('naayf') || name.includes('tariq') || name.includes('salma');
+      })
+      .sort((a, b) => getVoiceScore(a) - getVoiceScore(b));
   }
 
   function pickBestArabicVoice() {
@@ -254,19 +271,41 @@
       const custom = arVoices.find(v => v.name === selectedArabicVoiceName);
       if (custom) return custom;
     }
-    const priorities = [
-      v => /hamed/i.test(v.name) && /natural|online/i.test(v.name),
-      v => /hamed/i.test(v.name),
-      v => /naayf|tariq|shakir|bassel|hamdan/i.test(v.name),
-      v => /zariyah|salma|fatima|rana/i.test(v.name),
-      v => (v.lang || '').toLowerCase().replace('_', '-') === 'ar-sa',
-      v => (v.lang || '').toLowerCase().startsWith('ar')
-    ];
-    for (const testFn of priorities) {
-      const match = arVoices.find(testFn);
-      if (match) return match;
-    }
     return arVoices[0];
+  }
+
+  function isBasmalahText(text) {
+    const plain = stripTashkil(String(text || '')).replace(/[^\u0621-\u064A\s]/g, '').trim();
+    return plain === 'بسم الله الرحمن الرحيم' || plain === 'بسم الله الرحمان الرحيم';
+  }
+
+  function cleanTtsArabic(raw, isOnlineNeural = false) {
+    let s = String(raw || '')
+      .replace(/[\u0640\u06D6-\u06ED\u06DD﴿﴾۝«»*•\[\]()]/g, ' ')
+      .replace(/\u0671/g, '\u0627')
+      .replace(/إِلَ?\u0670ه/g, 'إِلَاه')
+      .replace(/\u0649\u0670/g, '\u0649')
+      .replace(/([\u064B-\u0650])\u0651/g, '\u0651$1')
+      .replace(/\u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E?\u0670\u0646([\u064E\u064F\u0650]?)/g, isOnlineNeural ? 'الرَّحْمَن$1' : 'الرَّحْمَان$1')
+      .replace(/\u064E?\u0670/g, '\u064E')
+      .replace(/\u0627\u064B/g, '\u064B\u0627')
+      .replace(/\.{2,}|—|–/g, '، ')
+      .replace(/([،؛:؟!.])([^\s])/g, '$1 $2')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (isBasmalahText(s)) {
+      s = isOnlineNeural
+        ? 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمْ.'
+        : 'بِسْمِ اللَّهِ الرَّحْمَانِ الرَّحِيمْ.';
+    }
+
+    if (!isOnlineNeural) {
+      s = s
+        .replace(/\u0629\u064B(?=\s+[\u0621-\u064A])/g, '\u062A\u064B\u0627')
+        .replace(/\u0629([\u064E\u064F\u0650\u064C\u064D])(?=\s+[\u0621-\u064A])/g, '\u062A$1');
+    }
+    return s;
   }
 
   function renderArabicVoiceBar() {
@@ -323,7 +362,9 @@
     window.speechSynthesis.cancel();
     const chosenRate = rate || 0.86;
     const kind = chosenRate <= 0.7 ? 'ar-slow' : 'ar-normal';
-    const utter = new SpeechSynthesisUtterance(b.sadr_ar + ' ، ، ' + b.ajuz_ar);
+    const isOnlineNeural = /online|natural/i.test(arVoice.name || '');
+    const spokenText = cleanTtsArabic(b.sadr_ar + ' ، ' + b.ajuz_ar, isOnlineNeural);
+    const utter = new SpeechSynthesisUtterance(spokenText);
     utter.voice = arVoice;
     utter.lang = arVoice.lang || 'ar-SA';
     utter.rate = chosenRate;
@@ -337,7 +378,8 @@
         updateBaitAudioButtons();
       }
     };
-    utter.onerror = () => {
+    utter.onerror = (e) => {
+      if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
       if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
         activeBaitSpeech = null;
         updateBaitAudioButtons();

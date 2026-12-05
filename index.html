@@ -1,73 +1,100 @@
 <!DOCTYPE html>
 <html lang="ms">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ṣudāḥ Dā‘iyah — Gema Seorang Pendakwah (Edisi Induk ABM Arab &amp; Usrah BM)</title>
-  <meta name="description" content="Aplikasi Web-PWA Induk 2-dalam-1: Alat Bantu Mengajar (ABM) Bahasa Arab &amp; Modul Usrah Fiqh Dakwah Syeikh Muḥammad Aḥmad al-Rāsyid (106 Bait Bertasykil Penuh, 636 Soalan Kuiz, 7 Podcast Neural &amp; 3 Muzik Latar Asli)." />
+  <meta name="description"
+    content="Aplikasi Web-PWA Induk 2-dalam-1: Alat Bantu Mengajar (ABM) Bahasa Arab &amp; Modul Usrah Fiqh Dakwah Syeikh Muḥammad Aḥmad al-Rāsyid (106 Bait Bertasykil Penuh, 636 Soalan Kuiz, 7 Podcast Neural &amp; 3 Muzik Latar Asli)." />
   <meta name="theme-color" content="#1b4332" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
+
 <body>
   <header class="topbar">
     <div class="brand">
       <img src="icons/icon-192.png" alt="Logo Sudah al-Daiyah" />
       <div>
-        <div class="brand-title"><span class="brand-ar" lang="ar" dir="rtl">صُدَاحُ دَاعِيَةٍ</span> • Gema Seorang Pendakwah</div>
+        <div class="brand-title"><span class="brand-ar" lang="ar" dir="rtl">صُدَاحُ دَاعِيَةٍ</span> • Gema Seorang
+          Pendakwah</div>
         <div id="brandSub" class="brand-sub">Edisi Induk 2-dalam-1: ABM Bahasa Arab &amp; Modul Usrah Fiqh Dakwah</div>
       </div>
     </div>
     <div class="controls">
-      <button id="btnAppMode" class="btn mode-btn" aria-pressed="false" title="Tukar antara Mod ABM Bahasa Arab dan Mod Usrah / Tarbiah Bahasa Melayu">Mod: ABM Arab ⇄</button>
-      <button id="btnShowArab" class="btn active hidden" aria-pressed="true" title="Tunjukkan atau sembunyikan teks Arab asal (Mod Usrah BM)">Teks Arab: PAPAR</button>
-      <button id="btnTasykil" class="btn active" aria-pressed="true" title="Hidupkan atau sembunyikan baris untuk latihan bacaan pelajar">Tasykil: HIDUP</button>
-      <button id="btnSlideMode" class="btn" aria-pressed="false" title="Tukar antara paparan senarai penuh atau slaid satu bait demi satu bait untuk kelas/usrah">Paparan: SENARAI</button>
+      <button id="btnAppMode" class="btn mode-btn" aria-pressed="false"
+        title="Tukar antara Mod ABM Bahasa Arab dan Mod Usrah / Tarbiah Bahasa Melayu">Mod: ABM Arab ⇄</button>
+      <button id="btnShowArab" class="btn active hidden" aria-pressed="true"
+        title="Tunjukkan atau sembunyikan teks Arab asal (Mod Usrah BM)">Teks Arab: PAPAR</button>
+      <button id="btnTasykil" class="btn active" aria-pressed="true"
+        title="Hidupkan atau sembunyikan baris untuk latihan bacaan pelajar">Tasykil: HIDUP</button>
+      <button id="btnSlideMode" class="btn" aria-pressed="false"
+        title="Tukar antara paparan senarai penuh atau slaid satu bait demi satu bait untuk kelas/usrah">Paparan:
+        SENARAI</button>
       <button id="btnFontMinus" class="btn" aria-label="Kecilkan saiz tulisan" title="Kecilkan saiz tulisan">A-</button>
-      <button id="btnFontPlus" class="btn" aria-label="Besarkan saiz tulisan" title="Besarkan saiz tulisan (Mesra Pembaca Dewasa)">A+</button>
+      <button id="btnFontPlus" class="btn" aria-label="Besarkan saiz tulisan"
+        title="Besarkan saiz tulisan (Mesra Pembaca Dewasa)">A+</button>
       <button id="btnTheme" class="btn" aria-pressed="false" title="Tukar mod cerah / gelap">Tema</button>
       <button id="btnPrint" class="btn" title="Cetak edaran kelas / usrah">Cetak</button>
-      <button id="btnInstallPwa" class="btn hidden" title="Pasang aplikasi ke peranti untuk akses pantas">⬇ Pasang App</button>
+      <button id="btnInstallPwa" class="btn hidden" title="Pasang aplikasi ke peranti untuk akses pantas">⬇ Pasang
+        App</button>
     </div>
   </header>
 
   <nav class="nav-tabs" role="tablist" aria-label="Bahagian aplikasi">
-    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="sec-baits" data-tab="baits">106 Bait &amp; Syarah</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-baits" data-tab="bookmarks">Bait Ditanda (★)</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-muqaddimah" data-tab="muqaddimah">Mukadimah Lengkap</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-maghza" data-tab="maghza">Kulit &amp; Penutup</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-muhasabah" data-tab="muhasabah">🎬 Ruang Muhasabah &amp; Nasyid</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-pdp" data-tab="pdp">Panduan PdP &amp; Usrah</button>
+    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="sec-baits" data-tab="baits">106 Bait
+      &amp; Syarah</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-baits" data-tab="bookmarks">Bait Ditanda
+      (★)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-muqaddimah"
+      data-tab="muqaddimah">Mukadimah Lengkap</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-maghza" data-tab="maghza">Kulit &amp;
+      Penutup</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-muhasabah" data-tab="muhasabah">🎬 Ruang
+      Muhasabah &amp; Nasyid</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-pdp" data-tab="pdp">Panduan PdP &amp;
+      Usrah</button>
   </nav>
 
   <main class="container">
     <section class="hero-card">
       <img src="assets/cover.jpg" alt="Kulit Buku Gema Seorang Pendakwah" />
       <div>
-        <div class="ar-text ar-only" dir="rtl" style="font-size:1.95rem;font-weight:700;color:var(--primary);line-height:1.4;">صُدَاحُ دَاعِيَةٍ</div>
-        <h1 style="margin:4px 0 8px;font-size:1.48rem;color:var(--primary);">Gema Seorang Pendakwah <span style="font-weight:500;font-size:1.02rem;">(Ṣudāḥ Dā‘iyah)</span></h1>
+        <div class="ar-text ar-only" dir="rtl"
+          style="font-size:1.95rem;font-weight:700;color:var(--primary);line-height:1.4;">صُدَاحُ دَاعِيَةٍ</div>
+        <h1 style="margin:4px 0 8px;font-size:1.48rem;color:var(--primary);">Gema Seorang Pendakwah <span
+            style="font-weight:500;font-size:1.02rem;">(Ṣudāḥ Dā‘iyah)</span></h1>
         <p class="ms-text" style="margin:0 0 10px;color:var(--text-muted);">
-          <em>Qaṣīdah Nūniyyah Seratus Bait al-‘Izziyyah</em> karya <strong>Syeikh Muḥammad Aḥmad al-Rāsyid</strong> — edisi induk dwimod: <strong>ABM Bahasa Arab</strong> (tasykil penuh, latihan menterjemah &amp; 318 soalan kuiz Arab) dan <strong>Modul Usrah / Fiqh Dakwah BM</strong> (refleksi dakwah, audio BM &amp; 318 soalan kefahaman tarbiah).
+          <em>Qaṣīdah Nūniyyah Seratus Bait al-‘Izziyyah</em> karya <strong>Syeikh Muḥammad Aḥmad al-Rāsyid</strong> —
+          edisi induk dwimod: <strong>ABM Bahasa Arab</strong> (tasykil penuh, latihan menterjemah &amp; 318 soalan kuiz
+          Arab) dan <strong>Modul Usrah / Fiqh Dakwah BM</strong> (refleksi dakwah, audio BM &amp; 318 soalan kefahaman
+          tarbiah).
         </p>
         <p class="ms-text" style="margin:0 0 10px;font-size:0.93rem;color:var(--primary);font-weight:600;">
           Diterjemahkan &amp; disusun sebagai Web-PWA Induk oleh: <strong>@Nagieb.SY</strong>
         </p>
-        <div id="heroModeTip" style="font-size:0.9rem;background:var(--surface-green);padding:10px 14px;border-radius:10px;border:1px solid var(--border);"></div>
+        <div id="heroModeTip"
+          style="font-size:0.9rem;background:var(--surface-green);padding:10px 14px;border-radius:10px;border:1px solid var(--border);">
+        </div>
       </div>
     </section>
 
     <section id="sec-baits">
       <div id="fasalPills" class="fasal-pills"></div>
       <div class="toolbar">
-        <input type="search" id="searchInput" aria-label="Cari nombor bait, perkataan Arab, terjemahan Melayu, atau tema tadabbur" placeholder="Cari nombor bait, perkataan Arab, terjemahan Melayu, atau tema tadabbur..." />
+        <input type="search" id="searchInput"
+          aria-label="Cari nombor bait, perkataan Arab, terjemahan Melayu, atau tema tadabbur"
+          placeholder="Cari nombor bait, perkataan Arab, terjemahan Melayu, atau tema tadabbur..." />
         <select id="fasalFilter" aria-label="Tapis mengikut fasal">
           <option value="all">Semua Fasal (Bait 1 – 106)</option>
         </select>
-        <span id="countBadge" style="font-size:0.88rem;font-weight:600;color:var(--text-muted);" aria-live="polite"></span>
+        <span id="countBadge" style="font-size:0.88rem;font-weight:600;color:var(--text-muted);"
+          aria-live="polite"></span>
       </div>
       <div id="arVoiceBar" class="ar-voice-bar ar-only"></div>
       <div id="baitsList"></div>
@@ -83,30 +110,43 @@
 
     <section id="sec-muhasabah" class="hidden">
       <div class="bi-block" style="grid-template-columns:1fr;padding:22px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+        <div
+          style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
           <div>
-            <div style="font-size:0.84rem;font-weight:700;color:var(--primary-mid);text-transform:uppercase;">Sesi Tadabbur &amp; Muhasabah Diri</div>
-            <h2 style="margin:2px 0 4px;color:var(--primary);">Video Muhasabah &amp; Alunan Music Box Nasyid — Ṣudāḥ Dā‘iyah</h2>
+            <div style="font-size:0.84rem;font-weight:700;color:var(--primary-mid);text-transform:uppercase;">Sesi
+              Tadabbur &amp; Muhasabah Diri</div>
+            <h2 style="margin:2px 0 4px;color:var(--primary);">Video Muhasabah &amp; Alunan Music Box Nasyid — Ṣudāḥ
+              Dā‘iyah</h2>
             <p class="ms-text" style="margin:0;font-size:0.93rem;color:var(--text-muted);">
-              Paparan visual 7 Fasal <em>Gema Seorang Pendakwah</em> (03:30) digandingkan dengan <strong>3 pilihan alunan <em>music box</em> bebas hak cipta</strong> untuk mengiringi tadabbur, renungan usrah, atau muzik latar lembut ketika mendengar podcast. Klik pada bingkai video atau pemain di bawah untuk Main/Jeda.
+              Paparan visual 7 Fasal <em>Gema Seorang Pendakwah</em> (03:30) digandingkan dengan <strong>3 pilihan
+                alunan <em>music box</em> bebas hak cipta</strong> untuk mengiringi tadabbur, renungan usrah, atau muzik
+              latar lembut ketika mendengar podcast. Klik pada bingkai video atau pemain di bawah untuk Main/Jeda.
             </p>
           </div>
         </div>
 
-        <div style="position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--border-card);background:#0d1f18;box-shadow:0 10px 28px rgba(0,0,0,0.18);">
-          <video id="muhasabahVideo" poster="assets/cover.jpg" preload="metadata" playsinline title="Klik untuk mainkan atau jeda video &amp; nasyid" style="width:100%;max-height:490px;display:block;background:#0d1f18;cursor:pointer;">
+        <div
+          style="position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--border-card);background:#0d1f18;box-shadow:0 10px 28px rgba(0,0,0,0.18);">
+          <video id="muhasabahVideo" poster="assets/cover.jpg" preload="metadata" playsinline
+            title="Klik untuk mainkan atau jeda video &amp; nasyid"
+            style="width:100%;max-height:490px;display:block;background:#0d1f18;cursor:pointer;">
             <source src="media/tadabbur-sudah-daiyah.webm" type="video/webm" />
             Pelayar anda tidak menyokong paparan video WebM.
           </video>
         </div>
 
-        <div style="margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--surface-green);border:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+        <div
+          style="margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--surface-green);border:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
           <div style="flex:1 1 280px;">
-            <div style="font-weight:700;color:var(--primary);font-size:0.95rem;">🎵 Pemain Audio Nasyid &amp; Music Box (3 Pilihan Bebas Hak Cipta)</div>
-            <div style="font-size:0.84rem;color:var(--text-muted);">Pilih alunan muzik latar kegemaran — diselaraskan dengan video atau dimainkan lembut semasa membaca bait &amp; podcast.</div>
-            <div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;color:var(--primary);">
+            <div style="font-weight:700;color:var(--primary);font-size:0.95rem;">🎵 Pemain Audio Nasyid &amp; Music Box
+              (3 Pilihan Bebas Hak Cipta)</div>
+            <div style="font-size:0.84rem;color:var(--text-muted);">Pilih alunan muzik latar kegemaran — diselaraskan
+              dengan video atau dimainkan lembut semasa membaca bait &amp; podcast.</div>
+            <div
+              style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;color:var(--primary);">
               <label for="nasyidTrackSelect">Pilih Trek:</label>
-              <select id="nasyidTrackSelect" class="nasyid-track-select" aria-label="Pilih muzik latar" onchange="selectNasyidTrack(this.value)">
+              <select id="nasyidTrackSelect" class="nasyid-track-select" aria-label="Pilih muzik latar"
+                onchange="selectNasyidTrack(this.value)">
                 <option value="hijaz">1. Nasyid Hijaz Asal (03:30 • Selaras Video)</option>
                 <option value="syahdu">2. Gema Munajat &amp; Tadabbur — Gubahan Asli (03:06)</option>
                 <option value="ukhuwwah">3. Serambi Ukhuwwah — Latar Podcast Asli (03:04)</option>
@@ -118,7 +158,8 @@
           </audio>
           <div style="display:flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:600;color:var(--primary);">
             <label for="nasyidVol">Kelantangan:</label>
-            <input id="nasyidVol" type="range" min="0" max="1" step="0.05" value="0.65" oninput="setNasyidVolume(this.value)" style="width:110px;cursor:pointer;" />
+            <input id="nasyidVol" type="range" min="0" max="1" step="0.05" value="0.65"
+              oninput="setNasyidVolume(this.value)" style="width:110px;cursor:pointer;" />
             <span id="nasyidVolLabel">65%</span>
           </div>
         </div>
@@ -129,23 +170,35 @@
       <div class="bi-block" style="grid-template-columns:1fr;padding:20px;">
         <h2 style="margin-top:0;color:var(--primary);">Panduan 1: Gerontologi &amp; PdP Bahasa Arab (Mod ABM Arab)</h2>
         <ul class="ms-text">
-          <li><strong>Laluan Bertema Kematangan Jiwa:</strong> Mulakan kelas dengan Fasal 1 (Bait 1–4: Tugas &amp; Faṭānah), Fasal 2 (Bait 5–13: Ketenangan Hati, Tafwīḍ &amp; Syukur), dan Fasal 7 (Bait 93–106: Jalan Zuhud &amp; Wasaṭiyyah).</li>
-          <li><strong>Mod Slaid &amp; Latihan Bacaan Bertahap:</strong> Aktifkan butang <em>Paparan: SLAID</em> supaya peserta fokus pada satu bait besar di skrin; baca dengan <em>Tasykil: HIDUP</em>, kemudian uji dengan <em>Tasykil: UJI BACAAN</em>.</li>
-          <li><strong>Bedah 3–5 Akar Kata (Jadhr) &amp; Terjemahan:</strong> Gunakan <em>Latihan Menterjemah</em> serta <em>Kuiz ABM Arab (3 Soalan)</em> pada setiap bait, sambil mengaitkan kosa kata dengan al-Qur’an atau zikir harian.</li>
+          <li><strong>Laluan Bertema Kematangan Jiwa:</strong> Mulakan kelas dengan Fasal 1 (Bait 1–4: Tugas &amp;
+            Faṭānah), Fasal 2 (Bait 5–13: Ketenangan Hati, Tafwīḍ &amp; Syukur), dan Fasal 7 (Bait 93–106: Jalan Zuhud
+            &amp; Wasaṭiyyah).</li>
+          <li><strong>Mod Slaid &amp; Latihan Bacaan Bertahap:</strong> Aktifkan butang <em>Paparan: SLAID</em> supaya
+            peserta fokus pada satu bait besar di skrin; baca dengan <em>Tasykil: HIDUP</em>, kemudian uji dengan
+            <em>Tasykil: UJI BACAAN</em>.</li>
+          <li><strong>Bedah 3–5 Akar Kata (Jadhr) &amp; Terjemahan:</strong> Gunakan <em>Latihan Menterjemah</em> serta
+            <em>Kuiz ABM Arab (3 Soalan)</em> pada setiap bait, sambil mengaitkan kosa kata dengan al-Qur’an atau zikir
+            harian.</li>
         </ul>
       </div>
       <div class="bi-block" style="grid-template-columns:1fr;padding:20px;">
         <h2 style="margin-top:0;color:var(--primary);">Panduan 2: Pengendalian Usrah &amp; Tarbiah (Mod Usrah / BM)</h2>
         <ul class="ms-text">
-          <li><strong>Tukar ke Mod Usrah / BM:</strong> Klik butang <em>Mod: ABM Arab ⇄</em> di bar atas untuk beralih ke paparan fokus Bahasa Melayu; gunakan <em>Teks Arab: SEMBUNYI</em> jika ahli usrah lebih selesa meneliti syarah Melayu sepenuhnya.</li>
-          <li><strong>Susunan Bertema Mengikut Fasal:</strong> Gunakan pil pantas Fasal 1 hingga Fasal 7 bersama <em>Podcast 2 Watak (Ustaz Hafiz &amp; Ustaz Irfan)</em> sebagai pengenalan sebelum membedah bait.</li>
-          <li><strong>Kuiz Fiqh Dakwah &amp; Refleksi Amal:</strong> Gunakan <em>Kuiz Usrah / Fiqh Dakwah (3 Soalan)</em> dan <em>Latihan Refleksi &amp; Aplikasi</em> sebagai pencetus perbincangan santai 20 minit tanpa tekanan peperiksaan.</li>
+          <li><strong>Tukar ke Mod Usrah / BM:</strong> Klik butang <em>Mod: ABM Arab ⇄</em> di bar atas untuk beralih
+            ke paparan fokus Bahasa Melayu; gunakan <em>Teks Arab: SEMBUNYI</em> jika ahli usrah lebih selesa meneliti
+            syarah Melayu sepenuhnya.</li>
+          <li><strong>Susunan Bertema Mengikut Fasal:</strong> Gunakan pil pantas Fasal 1 hingga Fasal 7 bersama
+            <em>Podcast 2 Watak (Ustaz Hafiz &amp; Ustaz Irfan)</em> sebagai pengenalan sebelum membedah bait.</li>
+          <li><strong>Kuiz Fiqh Dakwah &amp; Refleksi Amal:</strong> Gunakan <em>Kuiz Usrah / Fiqh Dakwah (3
+              Soalan)</em> dan <em>Latihan Refleksi &amp; Aplikasi</em> sebagai pencetus perbincangan santai 20 minit
+            tanpa tekanan peperiksaan.</li>
         </ul>
       </div>
     </section>
   </main>
 
   <script src="data.js?v=1"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
+
 </html>
