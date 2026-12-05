@@ -275,7 +275,7 @@
   }
 
   function isBasmalahText(text) {
-    const plain = stripTashkil(String(text || '')).replace(/[^\u0621-\u064A\s]/g, '').trim();
+    const plain = stripHarakat(String(text || '')).replace(/[^\u0621-\u064A\s]/g, '').trim();
     return plain === 'بسم الله الرحمن الرحيم' || plain === 'بسم الله الرحمان الرحيم';
   }
 
@@ -342,6 +342,9 @@
     renderArabicVoiceBar();
   };
 
+  let ttsSessionId = 0;
+  let currentArabicUtterance = null;
+
   window.speakBait = function (num, rate) {
     const b = DATA.baits.find(x => x.num === num);
     if (!b) return;
@@ -359,33 +362,53 @@
     }
     if (podcastPlaying) window.stopPodcast();
     stopBmAudioEl();
-    window.speechSynthesis.cancel();
+    const mySession = ++ttsSessionId;
+    const synth = window.speechSynthesis;
+    const wasBusy = synth.speaking || synth.pending;
+    try { synth.cancel(); } catch (_) {}
+    try { if (synth.paused) synth.resume(); } catch (_) {}
+
     const chosenRate = rate || 0.86;
     const kind = chosenRate <= 0.7 ? 'ar-slow' : 'ar-normal';
     const isOnlineNeural = /online|natural/i.test(arVoice.name || '');
     const spokenText = cleanTtsArabic(b.sadr_ar + ' ، ' + b.ajuz_ar, isOnlineNeural);
-    const utter = new SpeechSynthesisUtterance(spokenText);
-    utter.voice = arVoice;
-    utter.lang = arVoice.lang || 'ar-SA';
-    utter.rate = chosenRate;
-    utter.pitch = 0.98;
+
     activeBaitSpeech = { num, kind };
     updateBaitAudioButtons();
 
-    utter.onend = () => {
-      if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
-        activeBaitSpeech = null;
-        updateBaitAudioButtons();
-      }
+    const startSpeak = () => {
+      if (mySession !== ttsSessionId) return;
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      currentArabicUtterance = utter;
+      utter.voice = arVoice;
+      utter.lang = arVoice.lang || 'ar-SA';
+      utter.rate = chosenRate;
+      utter.pitch = 0.98;
+
+      utter.onend = () => {
+        if (currentArabicUtterance === utter) currentArabicUtterance = null;
+        if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
+          activeBaitSpeech = null;
+          updateBaitAudioButtons();
+        }
+      };
+      utter.onerror = (e) => {
+        if (currentArabicUtterance === utter) currentArabicUtterance = null;
+        if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
+        if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
+          activeBaitSpeech = null;
+          updateBaitAudioButtons();
+        }
+      };
+      try { if (synth.paused) synth.resume(); } catch (_) {}
+      synth.speak(utter);
     };
-    utter.onerror = (e) => {
-      if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
-      if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
-        activeBaitSpeech = null;
-        updateBaitAudioButtons();
-      }
-    };
-    window.speechSynthesis.speak(utter);
+
+    if (wasBusy) {
+      setTimeout(startSpeak, 60);
+    } else {
+      startSpeak();
+    }
   };
 
   // Alias serasi ke belakang untuk Mod Usrah BM
