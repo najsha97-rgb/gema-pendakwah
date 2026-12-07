@@ -1032,3 +1032,35 @@ input, textarea, select, [contenteditable="true"] {
 @media (max-width: 620px) {
   .toast-notice { white-space: normal; }
 }
+
+/* ===== USUL-STYLE LIGHT/DARK BACKDROP ===== */
+html {
+  background: var(--bg);
+}
+body {
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('./images/hero-bg.jpg') center top / cover no-repeat;
+  opacity: 0.50;
+}
+body.dark::before {
+  background-image: url('./images/hero-bg-dark.jpg');
+  opacity: 0.66;
+  filter: saturate(1.04) brightness(0.96);
+}
+.hero-card, .bait-card, .section-card {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+@media print {
+  body::before { display: none !important; }
+}

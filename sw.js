@@ -1,11 +1,13 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v9';
+const CACHE_NAME = 'sudah-al-daiyah-master-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=6',
+  './styles.css?v=7',
   './app.js?v=6',
   './data.js?v=1',
   './manifest.json',
+  './images/hero-bg.jpg',
+  './images/hero-bg-dark.jpg',
   './fonts/amiri-arabic-400.woff2',
   './fonts/amiri-latin-400.woff2',
   './fonts/amiri-arabic-700.woff2',
