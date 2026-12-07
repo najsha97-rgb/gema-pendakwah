@@ -1516,6 +1516,55 @@
     });
   })();
 
+  let toastHideTimer = null;
+  function showToast(msg) {
+    const toast = document.getElementById('toastNotice');
+    const msgEl = document.getElementById('toastMsg');
+    if (!toast || !msgEl) return;
+    msgEl.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 2800);
+  }
+
+  function enableCopyProtection() {
+    const isEditableTarget = (target) =>
+      target instanceof Element &&
+      Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+
+    const protectedMsg = 'Kandungan dilindungi. Sila baca secara terus dalam aplikasi 📖';
+
+    ['copy', 'cut', 'contextmenu', 'dragstart'].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        if (isEditableTarget(e.target)) return;
+        e.preventDefault();
+        if (evt === 'copy' || evt === 'cut' || evt === 'contextmenu') {
+          showToast(protectedMsg);
+        }
+      });
+    });
+
+    document.addEventListener('selectstart', (e) => {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = String(e.key || '').toLowerCase();
+      if (['c', 'x', 'a', 's', 'u'].includes(key)) {
+        if ((key === 'c' || key === 'x' || key === 'a') && isEditableTarget(e.target)) {
+          return;
+        }
+        e.preventDefault();
+        showToast(protectedMsg);
+      }
+    });
+  }
+
+  enableCopyProtection();
   applyScale();
   applyAppModeUi();
   renderAll();
