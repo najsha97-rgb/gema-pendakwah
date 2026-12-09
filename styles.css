@@ -39,30 +39,35 @@
   --surface: #ffffff;
   --surface-alt: #f8faf9;
   --surface-green: #ecfdf5;
-  --primary: #1b4332;
-  --primary-mid: #2d6a4f;
-  --accent: #b45309;
-  --text: #1f2937;
-  --text-muted: #4b5563;
-  --border: #d1fae5;
-  --border-card: #d1d5db;
+  --primary: #03261b;
+  --primary-mid: #043d2b;
+  --accent: #4a1c04;
+  --text: #020c08;
+  --text-muted: #092c20;
+  --border: #a7d7c5;
+  --border-card: #94a3b8;
   --shadow: 0 4px 14px rgba(27, 67, 50, 0.08);
   --ar-scale: 1;
   --ms-scale: 1;
 }
 
+html:has(body.dark) {
+  background: #040d0a;
+}
+
 body.dark {
-  --bg: #0f1714;
-  --surface: #17231e;
-  --surface-alt: #1e2d27;
-  --surface-green: #143326;
-  --primary: #34d399;
-  --primary-mid: #10b981;
-  --accent: #fbbf24;
-  --text: #f3f4f6;
-  --text-muted: #9ca3af;
+  --bg: #040d0a;
+  --surface: #091a14;
+  --surface-alt: #0f261e;
+  --surface-green: #09291d;
+  --primary: #6ee7b7;
+  --primary-mid: #34d399;
+  --accent: #fef08a;
+  --text: #ffffff;
+  --text-muted: #d1fae5;
   --border: #244738;
   --border-card: #2d4239;
+  background: var(--bg) !important;
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
@@ -190,9 +195,14 @@ body {
 }
 
 .btn.active {
-  background: #10b981;
-  border-color: #34d399;
-  color: #052e16;
+  background: #022c22;
+  border-color: #022c22;
+  color: #ffffff;
+}
+body.dark .btn.active {
+  background: #064e3b;
+  border-color: #6ee7b7;
+  color: #ffffff;
 }
 
 .nav-tabs {
@@ -252,9 +262,14 @@ body {
 }
 
 .pill-btn.active {
-  background: var(--primary-mid);
-  color: #fff;
-  border-color: var(--primary-mid);
+  background: #022c22;
+  color: #ffffff;
+  border-color: #022c22;
+}
+body.dark .pill-btn.active {
+  background: #064e3b;
+  color: #ffffff;
+  border-color: #6ee7b7;
 }
 
 .toolbar {
@@ -371,7 +386,8 @@ body {
 
 .bait-num-badge {
   display: inline-block;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.44);
+  color: #ffffff;
   padding: 2px 12px;
   border-radius: 999px;
   font-size: 0.82rem;
@@ -457,8 +473,8 @@ body {
   position: absolute;
   top: 12px;
   right: 12px;
-  background: rgba(255, 255, 255, 0.18);
-  border: none;
+  background: rgba(0, 0, 0, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: #fff;
   border-radius: 6px;
   padding: 4px 10px;
@@ -639,9 +655,9 @@ body {
 }
 
 .audio-btn {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.44);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: 999px;
   padding: 5px 13px;
   font-size: 0.82rem;
@@ -651,7 +667,7 @@ body {
 }
 
 .audio-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.62);
 }
 
 .audio-btn.playing {
@@ -798,7 +814,7 @@ body.dark .mcq-opt.wrong {
 }
 
 .podcast-toggle-btn {
-  background: #b45309;
+  background: #4a1c04;
   color: #ffffff;
   border: none;
   border-radius: 999px;
@@ -809,17 +825,17 @@ body.dark .mcq-opt.wrong {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.28);
+  box-shadow: 0 2px 6px rgba(74, 28, 4, 0.3);
   transition: transform 0.12s, background 0.15s;
 }
 
 .podcast-toggle-btn:hover {
-  background: #92400e;
+  background: #3b1502;
   transform: translateY(-1px);
 }
 
 .podcast-toggle-btn.active {
-  background: #1b4332;
+  background: #022c22;
 }
 
 .podcast-drawer {
@@ -1130,9 +1146,14 @@ body.dark::before {
   filter: saturate(1.04) brightness(0.96);
 }
 .hero-card, .bait-card, .section-card {
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+body.dark .hero-card,
+body.dark .bait-card,
+body.dark .section-card {
+  background: rgba(9, 26, 20, 0.96);
 }
 @media print {
   body::before { display: none !important; }

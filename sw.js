@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v15';
+const CACHE_NAME = 'sudah-al-daiyah-master-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
