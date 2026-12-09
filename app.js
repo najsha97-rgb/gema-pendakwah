@@ -585,6 +585,41 @@
   const fasalSelect = document.getElementById('fasalFilter');
   const pillsWrap = document.getElementById('fasalPills');
 
+  function getStickyHeaderOffset() {
+    const tb = document.querySelector('.topbar');
+    const h = tb ? Math.ceil(tb.getBoundingClientRect().height) : 74;
+    return h + 12;
+  }
+
+  function scrollToElementTop(el, behavior = 'smooth') {
+    if (!el) return;
+    const targetY = Math.max(0, window.scrollY + el.getBoundingClientRect().top - getStickyHeaderOffset());
+    const resolved = Math.abs(targetY - window.scrollY) > 2200 ? 'instant' : behavior;
+    window.scrollTo({ top: targetY, behavior: resolved });
+  }
+
+  function scrollToBaitsContent(behavior = 'smooth') {
+    const target = document.querySelector('#baitsList .fasal-visual-card')
+      || document.querySelector('#baitsList .bait-card')
+      || document.getElementById('baitsList')
+      || document.getElementById('sec-baits');
+    if (target) scrollToElementTop(target, behavior);
+  }
+
+  function goHomeToFrontpage() {
+    if (activeTab !== 'baits') {
+      const homeTabBtn = document.querySelector('.tab-btn[data-tab="baits"]');
+      if (homeTabBtn) homeTabBtn.click();
+    }
+    const resolved = window.scrollY > 2200 ? 'instant' : 'smooth';
+    window.scrollTo({ top: 0, behavior: resolved });
+  }
+
+  document.addEventListener('click', (e) => {
+    const homeBtn = e.target && e.target.closest && e.target.closest('[data-home-frontpage]');
+    if (homeBtn) goHomeToFrontpage();
+  });
+
   function makePill(id, label, isActive) {
     const btn = document.createElement('button');
     btn.className = 'pill-btn' + (isActive ? ' active' : '');
@@ -595,6 +630,7 @@
       slideIndex = 0;
       updatePills();
       renderBaits();
+      scrollToBaitsContent('smooth');
     });
     pillsWrap.appendChild(btn);
   }
@@ -654,6 +690,7 @@
     slideIndex = 0;
     updatePills();
     renderBaits();
+    scrollToBaitsContent('smooth');
   });
 
   document.addEventListener('keydown', (e) => {
@@ -662,9 +699,11 @@
     if (e.key === 'ArrowRight' && slideIndex < currentFiltered.length - 1) {
       slideIndex++;
       renderBaits();
+      scrollToBaitsContent('smooth');
     } else if (e.key === 'ArrowLeft' && slideIndex > 0) {
       slideIndex--;
       renderBaits();
+      scrollToBaitsContent('smooth');
     }
   });
 
@@ -673,6 +712,7 @@
     if (next >= 0 && next < currentFiltered.length) {
       slideIndex = next;
       renderBaits();
+      scrollToBaitsContent('smooth');
     }
   };
 
@@ -982,6 +1022,11 @@
         </div>
         ${fObj ? `<div class="fasal-visual-card"><img src="assets/fasal_${fObj.id}.png" alt="${fObj.title_ms}" /><div class="fasal-banner"><div class="fasal-banner-ms">${fObj.title_ms}</div><div class="fasal-banner-ar ar-only" dir="rtl">${fmtAr(fObj.title_ar)}</div></div><div id="podcast-wrap-${fObj.id}">${renderPodcastSection(fObj.id)}</div></div>` : ''}
         ${renderBaitCard(b)}
+        <div class="slide-nav slide-nav-bottom">
+          <button class="slide-btn" onclick="stepSlide(-1)" ${slideIndex === 0 ? 'disabled' : ''}>← Sebelumnya</button>
+          <button class="btn panel-home-btn" type="button" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+          <button class="slide-btn" onclick="stepSlide(1)" ${slideIndex >= currentFiltered.length - 1 ? 'disabled' : ''}>Seterusnya →</button>
+        </div>
       `;
       updatePodcastBgButtons();
       syncTrackSelectors();
@@ -1333,7 +1378,8 @@
   const NASYID_TRACKS = [
     { id: 'hijaz', shortLabel: '🎵 Nasyid Hijaz Asal', src: 'media/nasyid-music-box.mp3' },
     { id: 'syahdu', shortLabel: '🌙 Gema Munajat (Tadabbur)', src: 'media/syahdu-tadabbur.mp3' },
-    { id: 'ukhuwwah', shortLabel: '✨ Serambi Ukhuwwah (Podcast)', src: 'media/ukhuwwah-tenang.mp3' }
+    { id: 'ukhuwwah', shortLabel: '✨ Serambi Ukhuwwah (Podcast)', src: 'media/ukhuwwah-tenang.mp3' },
+    { id: 'baqarah', shortLabel: '📖 Surah al-Baqarah (25m · Mishary)', src: 'media/surah-al-baqarah-25m.mp3' }
   ];
   let selectedNasyidTrack = safeGetStorage('sd_nasyid_track', 'hijaz');
   if (!NASYID_TRACKS.some(t => t.id === selectedNasyidTrack)) selectedNasyidTrack = 'hijaz';

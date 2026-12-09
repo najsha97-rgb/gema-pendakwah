@@ -528,6 +528,42 @@ body {
   display: none !important;
 }
 
+#sec-baits,
+#baitsList,
+.fasal-visual-card,
+.bait-card {
+  scroll-margin-top: 108px;
+}
+
+.slide-nav-bottom {
+  margin-top: 14px;
+  margin-bottom: 4px;
+}
+
+.panel-footer-nav {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.panel-home-btn {
+  background: var(--surface-green, #ecfdf5);
+  color: var(--primary, #1b4332);
+  border: 1px solid var(--border-card, #b7e4c7);
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.panel-home-btn:hover {
+  background: var(--primary, #1b4332);
+  color: #fff;
+}
+
 /* Print Friendly Mode for Classroom Handouts */
 @media print {
 
@@ -537,6 +573,7 @@ body {
   .fasal-pills,
   .ar-voice-bar,
   .slide-nav,
+  .panel-footer-nav,
   .bookmark-btn,
   .audio-bar,
   .abm-panel,
