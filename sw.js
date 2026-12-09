@@ -1,10 +1,10 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v16';
+const CACHE_NAME = 'sudah-al-daiyah-master-v17-quiz5jenis';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=10',
-  './app.js?v=8',
-  './data.js?v=1',
+  './styles.css?v=17_quiz5jenis',
+  './app.js?v=17_quiz5jenis',
+  './data.js?v=17_quiz5jenis',
   './manifest.json',
   './images/hero-bg.jpg',
   './images/hero-bg-dark.jpg',

@@ -59,6 +59,16 @@
   let bookmarks = Array.isArray(savedBookmarks) ? savedBookmarks : [];
   let quizAnswersArab = safeGetJson('sd_quiz_arab', {});
   let quizAnswersUsrah = safeGetJson('sd_quiz_usrah', {});
+  let fasalQuizAnswers = safeGetJson('sd_fasal_quiz_v2', {});
+  let fasalQuizGroup = safeGetStorage('sd_fasal_quiz_group_v1', 'f1') || 'f1';
+  let fasalQuizShowQuestions = false;
+  let fasalQuizRevealSchema = false;
+  let fasalReaderSchema = false;
+  let fasalInlineExpanded = {};
+  let fqMatchDraft = {};
+  let fqTfDraft = {};
+  let fqMultiDraft = {};
+  let fqFillDraft = {};
   let translationDrafts = safeGetJson('sd_draft_trans', {});
   let refleksiDrafts = safeGetJson('sd_draft_refleksi', {});
   let revealedTrans = {};
@@ -679,6 +689,7 @@
       document.getElementById('sec-muqaddimah').classList.toggle('hidden', activeTab !== 'muqaddimah');
       document.getElementById('sec-maghza').classList.toggle('hidden', activeTab !== 'maghza');
       document.getElementById('sec-muhasabah').classList.toggle('hidden', activeTab !== 'muhasabah');
+      document.getElementById('sec-quiz')?.classList.toggle('hidden', activeTab !== 'quiz');
       document.getElementById('sec-pdp').classList.toggle('hidden', activeTab !== 'pdp');
       renderAll();
     });
@@ -1024,12 +1035,14 @@
         </div>
         ${fObj ? `<div class="fasal-visual-card"><img src="assets/fasal_${fObj.id}.png" alt="${fObj.title_ms}" /><div class="fasal-banner"><div class="fasal-banner-ms">${fObj.title_ms}</div><div class="fasal-banner-ar ar-only" dir="rtl">${fmtAr(fObj.title_ar)}</div></div><div id="podcast-wrap-${fObj.id}">${renderPodcastSection(fObj.id)}</div></div>` : ''}
         ${renderBaitCard(b)}
+        ${fObj && b.num === fObj.end ? renderFasalEndQuizSection(b.fasal, true) : ''}
         <div class="slide-nav slide-nav-bottom">
           <button class="slide-btn" onclick="stepSlide(-1)" ${slideIndex === 0 ? 'disabled' : ''}>← Sebelumnya</button>
           <button class="btn panel-home-btn" type="button" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
           <button class="slide-btn" onclick="stepSlide(1)" ${slideIndex >= currentFiltered.length - 1 ? 'disabled' : ''}>Seterusnya →</button>
         </div>
       `;
+      bindBaitsEndQuizEvents(container);
       updatePodcastBgButtons();
       syncTrackSelectors();
       return;
@@ -1037,7 +1050,7 @@
 
     let html = '';
     let lastFasal = null;
-    currentFiltered.forEach(b => {
+    currentFiltered.forEach((b, idx) => {
       if (b.fasal !== lastFasal) {
         lastFasal = b.fasal;
         const fObj = DATA.fasal.find(x => x.id === b.fasal);
@@ -1055,8 +1068,15 @@
         }
       }
       html += renderBaitCard(b);
+      const nextB = currentFiltered[idx + 1];
+      const fObjEnd = DATA.fasal.find(x => x.id === b.fasal);
+      const isFasalEndBait = !query && activeTab === 'baits' && fObjEnd && (b.num === fObjEnd.end || !nextB || nextB.fasal !== b.fasal);
+      if (isFasalEndBait) {
+        html += renderFasalEndQuizSection(b.fasal, fasalVal !== 'all' || !!fasalInlineExpanded[b.fasal]);
+      }
     });
     container.innerHTML = html;
+    bindBaitsEndQuizEvents(container);
     updatePodcastBgButtons();
     syncTrackSelectors();
   }
@@ -1065,6 +1085,7 @@
     renderMaghza();
     renderMuqaddimah();
     renderBaits();
+    renderFasalQuiz();
   }
 
   // --- Podcast Soal Jawab 2 Watak (Ustaz Hafiz & Ustaz Irfan) — 42 MP3 Studio Neural ms-MY ---
@@ -1587,6 +1608,7 @@
     ['copy', 'cut', 'contextmenu', 'dragstart'].forEach((evt) => {
       document.addEventListener(evt, (e) => {
         if (isEditableTarget(e.target)) return;
+        if (evt === 'dragstart' && e.target instanceof Element && e.target.closest('[draggable="true"]')) return;
         e.preventDefault();
         if (evt === 'copy' || evt === 'cut' || evt === 'contextmenu') {
           showToast(protectedMsg);
@@ -1611,6 +1633,974 @@
       }
     });
   }
+
+  // ===== KUIZ FASAL (70 SOALAN · 5 JENIS, PAPAN SKOR & SKEMA BERKUNCI) =====
+  const FASAL_QUIZ_GROUPS = (DATA.fasal || []).map(f => ({
+    id: `f${f.id}`,
+    fasalId: f.id,
+    short: `Fasal ${f.id} (Bait ${f.start}–${f.end})`,
+    label: f.title_ms,
+  }));
+
+  function persistFasalQuizAnswers() {
+    safeSetJson('sd_fasal_quiz_v2', fasalQuizAnswers);
+  }
+
+  function isFqAnswered(item, val) {
+    if (!item) return false;
+    if (item.type === 'match') return val && Array.isArray(val.slots) && val.slots.length === (item.pairs || []).length && val.slots.every(s => typeof s === 'string' && s.length > 0);
+    if (item.type === 'tf') return val && Array.isArray(val.choices) && val.choices.length === (item.statements || []).length && val.choices.every(c => typeof c === 'boolean');
+    if (item.type === 'multi') return val && Array.isArray(val.selected) && val.selected.length > 0;
+    if (item.type === 'fill') return val && Array.isArray(val.choices) && val.choices.length === (item.blanks || []).length && val.choices.every(c => typeof c === 'number' && c >= 0);
+    return typeof val === 'number';
+  }
+
+  function isFqCorrect(item, val) {
+    if (!isFqAnswered(item, val)) return false;
+    if (item.type === 'match') return (item.pairs || []).length > 0 && item.pairs.every((p, i) => val.slots[i] === p.match);
+    if (item.type === 'tf') return (item.statements || []).length > 0 && item.statements.every((s, i) => val.choices[i] === s.answer);
+    if (item.type === 'multi') {
+      const ans = [...(item.answers || [])].sort((a, b) => a - b);
+      const sel = [...(val.selected || [])].sort((a, b) => a - b);
+      return ans.length > 0 && sel.length === ans.length && ans.every((v, i) => sel[i] === v);
+    }
+    if (item.type === 'fill') return (item.blanks || []).length > 0 && item.blanks.every((b, i) => val.choices[i] === b.answer);
+    return val === item.answer;
+  }
+
+  function getIndexedFqItems(groupId = 'all') {
+    const out = [];
+    (DATA.fasalQuiz || []).forEach((q, qi) => {
+      if (groupId !== 'all' && q.chapterGroup !== groupId) return;
+      out.push({ ...q, qi });
+    });
+    return out;
+  }
+
+  function computeFqGrade(pct, answered) {
+    if (!answered) return { label: 'Belum Dimulakan', cls: 'grade-muted' };
+    if (pct >= 90) return { label: 'Mumtaz (Cemerlang)', cls: 'grade-emerald' };
+    if (pct >= 75) return { label: 'Jayyid Jiddan (Sangat Baik)', cls: 'grade-gold' };
+    if (pct >= 60) return { label: 'Jayyid (Baik)', cls: 'grade-blue' };
+    return { label: 'Perlu Ulang Kaji', cls: 'grade-rose' };
+  }
+
+  function computeFqStats(items) {
+    const total = items.length;
+    let answered = 0;
+    let correct = 0;
+    items.forEach(item => {
+      const val = fasalQuizAnswers[item.qi];
+      if (isFqAnswered(item, val)) {
+        answered++;
+        if (isFqCorrect(item, val)) correct++;
+      }
+    });
+    const pct = total ? Math.round((correct / total) * 100) : 0;
+    const progressPct = total ? Math.round((answered / total) * 100) : 0;
+    return { total, answered, correct, pct, progressPct, grade: computeFqGrade(pct, answered) };
+  }
+
+  function getFqTypeLabel(item) {
+    if (item.type === 'match') return { text: 'Padanan A ↔ B', cls: 'is-match' };
+    if (item.type === 'tf') return { text: 'Betul / Salah', cls: 'is-tf' };
+    if (item.type === 'multi') return { text: 'MCQ · Multi Jawapan', cls: 'is-multi' };
+    if (item.type === 'fill') return { text: 'Isi Tempat Kosong', cls: 'is-fill' };
+    return { text: 'MCQ · Jawapan Tunggal', cls: '' };
+  }
+
+  function getFqMatchBankChoices(item) {
+    const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const list = pairs.map(p => p.match);
+    if (list.length <= 1) return list;
+    let seed = (item.qi + 1) * 2654435761;
+    const shuffled = [...list];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    if (shuffled.every((v, idx) => v === list[idx])) shuffled.push(shuffled.shift());
+    return shuffled;
+  }
+
+  function getFqMatchDraft(item) {
+    const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const saved = fasalQuizAnswers[item.qi];
+    if (isFqAnswered(item, saved)) return { slots: [...saved.slots], selectedChoice: null, locked: true };
+    if (!fqMatchDraft[item.qi] || !Array.isArray(fqMatchDraft[item.qi].slots)) {
+      fqMatchDraft[item.qi] = { slots: new Array(pairs.length).fill(null), selectedChoice: null };
+    }
+    return { slots: fqMatchDraft[item.qi].slots, selectedChoice: fqMatchDraft[item.qi].selectedChoice || null, locked: false };
+  }
+
+  function getFqTfDraft(item) {
+    const stmts = Array.isArray(item.statements) ? item.statements : [];
+    const saved = fasalQuizAnswers[item.qi];
+    if (isFqAnswered(item, saved)) return { choices: [...saved.choices], locked: true };
+    if (!fqTfDraft[item.qi] || !Array.isArray(fqTfDraft[item.qi].choices)) {
+      fqTfDraft[item.qi] = { choices: new Array(stmts.length).fill(null) };
+    }
+    return { choices: fqTfDraft[item.qi].choices, locked: false };
+  }
+
+  function getFqMultiDraft(item) {
+    const saved = fasalQuizAnswers[item.qi];
+    if (isFqAnswered(item, saved)) return { selected: [...saved.selected], locked: true };
+    if (!fqMultiDraft[item.qi] || !Array.isArray(fqMultiDraft[item.qi].selected)) {
+      fqMultiDraft[item.qi] = { selected: [] };
+    }
+    return { selected: fqMultiDraft[item.qi].selected, locked: false };
+  }
+
+  function getFqFillDraft(item) {
+    const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+    const saved = fasalQuizAnswers[item.qi];
+    if (isFqAnswered(item, saved)) return { choices: [...saved.choices], locked: true };
+    if (!fqFillDraft[item.qi] || !Array.isArray(fqFillDraft[item.qi].choices)) {
+      fqFillDraft[item.qi] = { choices: new Array(blanks.length).fill(null) };
+    }
+    return { choices: fqFillDraft[item.qi].choices, locked: false };
+  }
+
+  function renderFqMatchBody(item, revealSchema) {
+    const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const draft = getFqMatchDraft(item);
+    const answered = draft.locked;
+    const currentSlots = draft.slots;
+    const selectedChoice = draft.selectedChoice;
+    const placedSet = new Set(currentSlots.filter(Boolean));
+    const bankChoices = getFqMatchBankChoices(item).filter(ch => !placedSet.has(ch));
+    const filledCount = currentSlots.filter(Boolean).length;
+
+    const bankHtml = answered
+      ? '<div class="quiz-bank-done">Padanan telah disemak dan dinilai.</div>'
+      : (bankChoices.length
+          ? `<div class="quiz-chip-list">
+              ${bankChoices.map(ch => {
+                const isSel = selectedChoice === ch;
+                return `
+                  <button type="button" class="quiz-chip ${isSel ? 'is-selected' : ''}" draggable="true" data-match-chip="true" data-qi="${item.qi}" data-choice="${escapeHtml(ch)}" aria-pressed="${isSel ? 'true' : 'false'}">
+                    <span>⋮⋮</span>
+                    <span>${escapeHtml(ch)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>`
+          : '<div class="quiz-bank-done">Semua jawapan Kotak A telah ditempatkan ke Kotak B. Tekan <strong>Semak Padanan</strong>.</div>');
+
+    const rowsHtml = pairs.map((pair, pi) => {
+      const placed = currentSlots[pi] || null;
+      const isRowOk = answered && placed === pair.match;
+      const isRowErr = answered && placed !== pair.match;
+      const rowCls = isRowOk ? 'is-row-ok' : (isRowErr ? 'is-row-err' : '');
+      const slotInner = placed
+        ? `<button type="button" class="quiz-placed-chip ${isRowOk ? 'is-ok' : (isRowErr ? 'is-err' : '')}" ${answered ? 'disabled' : 'draggable="true"'} data-match-placed="true" data-qi="${item.qi}" data-slot="${pi}" data-choice="${escapeHtml(placed)}">
+             <span>${escapeHtml(placed)}</span>
+             ${!answered ? '<span aria-hidden="true">✕</span>' : ''}
+           </button>`
+        : `<button type="button" class="quiz-slot-empty-btn ${selectedChoice ? 'is-awaiting' : ''}" ${answered ? 'disabled' : ''} data-match-slot-btn="true" data-qi="${item.qi}" data-slot="${pi}">
+             ${selectedChoice ? 'Klik untuk letak jawapan terpilih di sini' : 'Klik pilihan Kotak A dahulu atau seret ke sini'}
+           </button>`;
+      const rowFix = (isRowErr || (!answered && revealSchema))
+        ? `<div class="quiz-match-fix"><strong>Jawapan tepat:</strong> ${escapeHtml(pair.match)}</div>`
+        : (isRowOk ? '<div class="quiz-match-ok-tag">✓ Padanan Tepat</div>' : '');
+
+      return `
+        <div class="quiz-match-row ${rowCls}">
+          <div class="quiz-match-prompt"><span class="quiz-match-num">${pi + 1}.</span><span>${escapeHtml(pair.prompt)}</span></div>
+          <div class="quiz-match-slot" data-match-dropzone="true" data-qi="${item.qi}" data-slot="${pi}">${slotInner}</div>
+          ${rowFix}
+        </div>
+      `;
+    }).join('');
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="fq-btn primary" data-match-submit="${item.qi}" ${filledCount < pairs.length ? 'disabled' : ''}>Semak Padanan (${filledCount}/${pairs.length})</button>
+          <button type="button" class="fq-btn" data-match-clear="${item.qi}" ${filledCount === 0 && !selectedChoice ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Jawapan Padanan:</strong><ol class="quiz-match-schema-list">${pairs.map(p => `<li><strong>${escapeHtml(p.prompt)}</strong> → ${escapeHtml(p.match)}</li>`).join('')}</ol><div style="margin-top:6px;">${escapeHtml(item.explain || '')}</div></div>`
+      : '';
+
+    return `
+      <div class="quiz-match-board" data-match-qi="${item.qi}">
+        <p class="quiz-match-hint">Klik jawapan di <strong>Kotak A</strong> kemudian klik petak padanan di <strong>Kotak B</strong> (atau seret terus).</p>
+        <div class="quiz-match-columns">
+          <div class="quiz-match-col" data-match-bank="${item.qi}">
+            <div class="quiz-match-col-head">Kotak A · Pilihan (${bankChoices.length} tinggal)</div>
+            ${bankHtml}
+          </div>
+          <div class="quiz-match-col">
+            <div class="quiz-match-col-head">Kotak B · Pernyataan (${filledCount}/${pairs.length} diisi)</div>
+            <div class="quiz-match-rows">${rowsHtml}</div>
+          </div>
+        </div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderFqTfBody(item, revealSchema) {
+    const stmts = Array.isArray(item.statements) ? item.statements : [];
+    const draft = getFqTfDraft(item);
+    const answered = draft.locked;
+    const currentChoices = draft.choices;
+    const filledCount = currentChoices.filter(c => typeof c === 'boolean').length;
+
+    const rowsHtml = stmts.map((st, ri) => {
+      const picked = currentChoices[ri];
+      const targetAns = Boolean(st.answer);
+      const isRowOk = answered && picked === targetAns;
+      const isRowErr = answered && picked !== targetAns;
+      const rowCls = isRowOk ? 'is-row-ok' : (isRowErr ? 'is-row-err' : '');
+      const mkBtn = (val, label, icon) => {
+        const isPicked = picked === val;
+        let stateCls = '';
+        if (answered) {
+          if (val === targetAns) stateCls = 'is-correct';
+          else if (isPicked) stateCls = 'is-wrong';
+        } else if (isPicked) stateCls = 'is-picked';
+        return `<button type="button" class="quiz-tf-btn ${stateCls}" data-tf-pick="true" data-qi="${item.qi}" data-row="${ri}" data-val="${val ? 'true' : 'false'}" aria-pressed="${isPicked ? 'true' : 'false'}" ${answered ? 'disabled' : ''}><span aria-hidden="true">${icon}</span><span>${label}</span></button>`;
+      };
+      const verdictHtml = (isRowErr || (!answered && revealSchema))
+        ? `<div class="quiz-match-fix"><strong>Jawapan tepat:</strong> ${targetAns ? 'BETUL' : 'SALAH'}</div>`
+        : (isRowOk ? `<div class="quiz-match-ok-tag">✓ Tepat (${targetAns ? 'Betul' : 'Salah'})</div>` : '');
+      return `
+        <div class="quiz-tf-row ${rowCls}">
+          <div class="quiz-tf-statement"><span class="quiz-match-num">${ri + 1}.</span><span>${escapeHtml(st.text)}</span></div>
+          <div class="quiz-tf-controls">
+            <div class="quiz-tf-btns" role="group">${mkBtn(true, 'BETUL', '✓')}${mkBtn(false, 'SALAH', '✗')}</div>
+            ${verdictHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="fq-btn primary" data-tf-submit="${item.qi}" ${filledCount < stmts.length ? 'disabled' : ''}>Semak Jawapan (${filledCount}/${stmts.length})</button>
+          <button type="button" class="fq-btn" data-tf-clear="${item.qi}" ${filledCount === 0 ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Betul / Salah:</strong><ol class="quiz-match-schema-list">${stmts.map(s => `<li><strong>${s.answer ? 'BETUL' : 'SALAH'}</strong> — ${escapeHtml(s.text)}</li>`).join('')}</ol><div style="margin-top:6px;">${escapeHtml(item.explain || '')}</div></div>`
+      : '';
+
+    return `
+      <div class="quiz-tf-board" data-tf-qi="${item.qi}">
+        <p class="quiz-match-hint">Pilih <strong>BETUL</strong> atau <strong>SALAH</strong> bagi setiap pernyataan, kemudian tekan <strong>Semak Jawapan</strong>.</p>
+        <div class="quiz-tf-list">${rowsHtml}</div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderFqMultiBody(item, revealSchema) {
+    const opts = Array.isArray(item.options) ? item.options : [];
+    const ansSet = new Set(Array.isArray(item.answers) ? item.answers : []);
+    const draft = getFqMultiDraft(item);
+    const answered = draft.locked;
+    const pickedSet = new Set(draft.selected);
+
+    const optsHtml = opts.map((opt, oi) => {
+      const isPicked = pickedSet.has(oi);
+      const isTarget = ansSet.has(oi);
+      let cls = '';
+      if (answered) {
+        if (isTarget && isPicked) cls = 'is-correct';
+        else if (isTarget && !isPicked) cls = 'is-missed';
+        else if (!isTarget && isPicked) cls = 'is-wrong';
+      } else if (isPicked) cls = 'is-picked-multi';
+      return `
+        <button type="button" class="quiz-opt-btn is-multi-opt ${cls}" data-multi-opt="true" data-qi="${item.qi}" data-oi="${oi}" aria-pressed="${isPicked ? 'true' : 'false'}" ${answered ? 'disabled' : ''}>
+          <span class="quiz-multi-check" aria-hidden="true">${isPicked ? '☑' : '☐'}</span>
+          <span class="quiz-letter">${String.fromCharCode(65 + oi)}.</span>
+          <span>${escapeHtml(opt)}</span>
+        </button>
+      `;
+    }).join('');
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="fq-btn primary" data-multi-submit="${item.qi}" ${pickedSet.size === 0 ? 'disabled' : ''}>Semak Pilihan (${pickedSet.size} dipilih)</button>
+          <button type="button" class="fq-btn" data-multi-clear="${item.qi}" ${pickedSet.size === 0 ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const ansLetters = [...ansSet].sort((a, b) => a - b).map(i => String.fromCharCode(65 + i)).join(', ');
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Jawapan (${ansLetters}):</strong> ${escapeHtml(item.explain || '')}</div>`
+      : '';
+
+    return `
+      <div class="quiz-multi-board">
+        <p class="quiz-multi-hint">Tanda <strong>semua</strong> pilihan jawapan yang betul, kemudian tekan <strong>Semak Pilihan</strong>.</p>
+        <div class="quiz-opts">${optsHtml}</div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderFqFillBody(item, revealSchema) {
+    const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+    const draft = getFqFillDraft(item);
+    const answered = draft.locked;
+    const choices = draft.choices;
+    const filledCount = choices.filter(c => typeof c === 'number' && c >= 0).length;
+
+    let passageHtml = escapeHtml(item.template || '');
+    passageHtml = passageHtml.replace(/\{\{(\d+)\}\}/g, (_, numStr) => {
+      const bi = parseInt(numStr, 10);
+      const b = blanks[bi];
+      if (!b) return '_____';
+      const picked = choices[bi];
+      const hasPicked = typeof picked === 'number' && picked >= 0;
+      const isOk = answered && picked === b.answer;
+      const isErr = answered && picked !== b.answer;
+      const cls = answered ? (isOk ? 'is-correct' : 'is-wrong') : (hasPicked ? 'is-filled' : '');
+      const optTags = (b.options || []).map((optText, oi) =>
+        `<option value="${oi}" ${picked === oi ? 'selected' : ''}>${escapeHtml(optText)}</option>`
+      ).join('');
+      const fixHint = (isErr || (!answered && revealSchema))
+        ? `<span class="quiz-fill-fix">✓ <strong>${escapeHtml((b.options || [])[b.answer] || '')}</strong></span>`
+        : '';
+      return `<span class="quiz-fill-slot-wrap"><select class="quiz-fill-select ${cls}" data-fill-select="true" data-qi="${item.qi}" data-blank="${bi}" aria-label="Tempat kosong ${bi + 1}" ${answered ? 'disabled' : ''}><option value="-1" ${!hasPicked ? 'selected' : ''}>— pilih jawapan —</option>${optTags}</select>${fixHint}</span>`;
+    });
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="fq-btn primary" data-fill-submit="${item.qi}" ${filledCount < blanks.length ? 'disabled' : ''}>Semak Isian (${filledCount}/${blanks.length})</button>
+          <button type="button" class="fq-btn" data-fill-clear="${item.qi}" ${filledCount === 0 ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Isi Tempat Kosong:</strong> ${blanks.map((b, bi) => `(${bi + 1}) <strong>${escapeHtml((b.options || [])[b.answer] || '')}</strong>`).join(' · ')} — ${escapeHtml(item.explain || '')}</div>`
+      : '';
+
+    return `
+      <div class="quiz-fill-board" data-fill-qi="${item.qi}">
+        <p class="quiz-multi-hint">Pilih jawapan paling tepat pada setiap petak kosong, kemudian tekan <strong>Semak Isian</strong>.</p>
+        <div class="quiz-fill-passage">${passageHtml}</div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderFqCardHtml(item, displayNo, revealSchema) {
+    const val = fasalQuizAnswers[item.qi];
+    const answered = isFqAnswered(item, val);
+    const typeMeta = getFqTypeLabel(item);
+    let bodyHtml = '';
+    if (item.type === 'match') bodyHtml = renderFqMatchBody(item, revealSchema);
+    else if (item.type === 'tf') bodyHtml = renderFqTfBody(item, revealSchema);
+    else if (item.type === 'multi') bodyHtml = renderFqMultiBody(item, revealSchema);
+    else if (item.type === 'fill') bodyHtml = renderFqFillBody(item, revealSchema);
+    else {
+      const opts = item.options || [];
+      bodyHtml = `
+        <div class="quiz-opts">
+          ${opts.map((opt, oi) => {
+            let cls = 'quiz-opt-btn';
+            if (answered) {
+              if (oi === item.answer) cls += ' is-correct';
+              else if (oi === val) cls += ' is-wrong';
+            }
+            return `<button type="button" class="${cls}" data-qi="${item.qi}" data-oi="${oi}" ${answered ? 'disabled' : ''}><span class="quiz-letter">${String.fromCharCode(65 + oi)}.</span><span>${escapeHtml(opt)}</span></button>`;
+          }).join('')}
+        </div>
+        ${!answered && revealSchema ? `<div class="quiz-exp schema-preview"><strong>Skema Jawapan (${String.fromCharCode(65 + item.answer)}):</strong> ${escapeHtml(item.explain || '')}</div>` : ''}
+      `;
+    }
+
+    return `
+      <article class="quiz-card">
+        <div class="quiz-card-meta">
+          <span class="quiz-q-pill">Soalan ${displayNo} · ${escapeHtml(item.subRef || '')}</span>
+          <span class="quiz-type-badge ${typeMeta.cls}">${typeMeta.text}</span>
+        </div>
+        <p class="quiz-q">${escapeHtml(item.q)}</p>
+        ${bodyHtml}
+        ${answered ? `<div class="quiz-exp"><strong>${isFqCorrect(item, val) ? '✅ Tepat!' : '❌ Kurang tepat.'} Penjelasan Skema:</strong> ${escapeHtml(item.explain || '')}</div>` : ''}
+      </article>
+    `;
+  }
+
+  function renderFqSchemaSheetHtml(items, stats, titleLabel) {
+    return `
+      <div class="quiz-schema-sheet" role="region" aria-label="Skema Jawapan Lengkap">
+        <div class="quiz-schema-sheet-head">
+          <h4>Skema Jawapan Rasmi — ${escapeHtml(titleLabel)}</h4>
+          <span class="fq-score-pill">${stats.correct} / ${stats.total} Betul (${stats.pct}% · ${escapeHtml(stats.grade.label)})</span>
+        </div>
+        <div class="quiz-schema-grid">
+          ${items.map((item, idx) => {
+            const val = fasalQuizAnswers[item.qi];
+            const ok = isFqCorrect(item, val);
+            let ansSummary = '';
+            let kindLabel = '';
+            if (item.type === 'match') {
+              kindLabel = 'Padanan';
+              ansSummary = (item.pairs || []).map((p, pi) => `${pi + 1}) ${p.prompt} → ${p.match}`).join(' | ');
+            } else if (item.type === 'tf') {
+              kindLabel = 'Betul/Salah';
+              ansSummary = (item.statements || []).map((s, si) => `${si + 1}) ${s.answer ? 'BETUL' : 'SALAH'}`).join(' · ');
+            } else if (item.type === 'multi') {
+              kindLabel = 'Multi';
+              const opts = item.options || [];
+              ansSummary = [...(item.answers || [])].sort((a, b) => a - b).map(i => `${String.fromCharCode(65 + i)}) ${opts[i] || ''}`).join(' ; ');
+            } else if (item.type === 'fill') {
+              kindLabel = 'Isian';
+              ansSummary = (item.blanks || []).map((b, bi) => `(${bi + 1}) ${(b.options || [])[b.answer] || ''}`).join(' ; ');
+            } else {
+              kindLabel = String.fromCharCode(65 + item.answer);
+              ansSummary = (item.options || [])[item.answer] || '';
+            }
+            return `
+              <div class="quiz-schema-row ${ok ? 'is-ok' : 'is-err'}">
+                <div class="qsr-top">
+                  <span>S${idx + 1} · ${escapeHtml(item.subRef || '')}</span>
+                  <span>${ok ? '✓ Tepat' : '✗ Kurang Tepat'} · ${kindLabel}</span>
+                </div>
+                <div class="qsr-ans">${escapeHtml(ansSummary)}</div>
+                <div class="qsr-exp">${escapeHtml(item.explain || '')}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function openFqLockPopup(items, stats, setTitle, scrollSelector) {
+    const body = document.getElementById('quizLockModalBody');
+    const modal = document.getElementById('quizLockModal');
+    if (!body || !modal) return;
+    const remaining = Math.max(0, stats.total - stats.answered);
+    const firstUnanswered = items.find(it => !isFqAnswered(it, fasalQuizAnswers[it.qi]));
+    const firstUnIdx = firstUnanswered ? items.indexOf(firstUnanswered) + 1 : 1;
+
+    body.innerHTML = `
+      <div class="quiz-lock-box">
+        <p class="quiz-lock-lead">Lengkapkan kesemua ${stats.total} soalan dalam <em>${escapeHtml(setTitle)}</em> terlebih dahulu untuk membuka Skema Jawapan.</p>
+        <p class="quiz-lock-sub">
+          Untuk menjaga mutu ulang kaji kendiri, Skema Jawapan dikunci sehingga setiap soalan dijawab.
+          Anda kini telah menjawab <strong>${stats.answered} daripada ${stats.total}</strong> soalan — berbaki <strong>${remaining} soalan lagi</strong>.
+        </p>
+        <div class="quiz-lock-prog">
+          Kemajuan Semasa: <strong>${stats.progressPct}%</strong> · Bermula daripada <strong>Soalan ${firstUnIdx}</strong>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+          ${scrollSelector ? '<button type="button" class="fq-btn primary" id="jumpFirstUnansweredBtn">Teruskan Menjawab</button>' : ''}
+          <button type="button" class="fq-btn" id="dismissQuizLockBtn">Faham &amp; Tutup</button>
+        </div>
+      </div>
+    `;
+    modal.querySelector('#dismissQuizLockBtn')?.addEventListener('click', () => modal.close());
+    modal.querySelector('#jumpFirstUnansweredBtn')?.addEventListener('click', () => {
+      modal.close();
+      const targetEl = document.querySelector(scrollSelector);
+      if (targetEl) {
+        const cardEl = targetEl.querySelectorAll('.quiz-card')[firstUnIdx - 1];
+        (cardEl || targetEl).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    modal.showModal();
+  }
+
+  function bindFasalQuizInteractiveEvents(rootEl, rerenderFn) {
+    if (!rootEl) return;
+    const getFqItem = qi => ((DATA.fasalQuiz || [])[qi] ? { ...(DATA.fasalQuiz || [])[qi], qi } : null);
+
+    rootEl.querySelectorAll('.quiz-opt-btn:not(.is-multi-opt)').forEach(btn => {
+      btn.addEventListener('click', () => {
+        fasalQuizAnswers[Number(btn.dataset.qi)] = Number(btn.dataset.oi);
+        persistFasalQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-multi-opt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const oi = Number(btn.dataset.oi);
+        const item = getFqItem(qi);
+        if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+        const draft = getFqMultiDraft(item);
+        const idx = draft.selected.indexOf(oi);
+        if (idx >= 0) draft.selected.splice(idx, 1);
+        else draft.selected.push(oi);
+        fqMultiDraft[qi] = { selected: draft.selected };
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-multi-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.multiSubmit);
+        const item = getFqItem(qi);
+        if (!item) return;
+        const draft = getFqMultiDraft(item);
+        if (!draft.selected.length) return;
+        fasalQuizAnswers[qi] = { selected: [...draft.selected].sort((a, b) => a - b) };
+        delete fqMultiDraft[qi];
+        persistFasalQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-multi-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete fqMultiDraft[Number(btn.dataset.multiClear)];
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-fill-select]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const qi = Number(sel.dataset.qi);
+        const bi = Number(sel.dataset.blank);
+        const item = getFqItem(qi);
+        if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+        const draft = getFqFillDraft(item);
+        const valNum = Number(sel.value);
+        draft.choices[bi] = valNum >= 0 ? valNum : null;
+        fqFillDraft[qi] = { choices: draft.choices };
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-fill-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.fillSubmit);
+        const item = getFqItem(qi);
+        if (!item) return;
+        const draft = getFqFillDraft(item);
+        if (draft.choices.some(c => typeof c !== 'number' || c < 0)) return;
+        fasalQuizAnswers[qi] = { choices: [...draft.choices] };
+        delete fqFillDraft[qi];
+        persistFasalQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-fill-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete fqFillDraft[Number(btn.dataset.fillClear)];
+        rerenderFn();
+      });
+    });
+
+    const placeChoiceIntoSlot = (qi, slotIdx, choiceText, fromSlot = null) => {
+      const item = getFqItem(qi);
+      if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+      const draft = getFqMatchDraft(item);
+      const slots = [...draft.slots];
+      if (fromSlot !== null && fromSlot !== slotIdx) {
+        const existingTarget = slots[slotIdx] || null;
+        slots[slotIdx] = choiceText;
+        slots[fromSlot] = existingTarget;
+      } else {
+        const prevIdx = slots.indexOf(choiceText);
+        if (prevIdx >= 0) slots[prevIdx] = null;
+        slots[slotIdx] = choiceText;
+      }
+      fqMatchDraft[qi] = { slots, selectedChoice: null };
+      rerenderFn();
+    };
+
+    rootEl.querySelectorAll('[data-match-chip]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const item = getFqItem(qi);
+        if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+        const draft = getFqMatchDraft(item);
+        const ch = btn.dataset.choice;
+        fqMatchDraft[qi] = { slots: draft.slots, selectedChoice: draft.selectedChoice === ch ? null : ch };
+        rerenderFn();
+      });
+      btn.addEventListener('dragstart', e => {
+        const qi = Number(btn.dataset.qi);
+        e.dataTransfer?.setData('text/plain', JSON.stringify({ qi, choice: btn.dataset.choice, fromSlot: null }));
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-slot-btn]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const slotIdx = Number(btn.dataset.slot);
+        const item = getFqItem(qi);
+        if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+        const draft = getFqMatchDraft(item);
+        if (draft.selectedChoice) {
+          placeChoiceIntoSlot(qi, slotIdx, draft.selectedChoice, null);
+        } else {
+          const bankEl = rootEl.querySelector(`[data-match-bank="${qi}"]`);
+          if (bankEl) {
+            bankEl.classList.add('is-nudge');
+            setTimeout(() => bankEl.classList.remove('is-nudge'), 650);
+          }
+        }
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-placed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const slotIdx = Number(btn.dataset.slot);
+        const item = getFqItem(qi);
+        if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+        const draft = getFqMatchDraft(item);
+        if (draft.selectedChoice) {
+          placeChoiceIntoSlot(qi, slotIdx, draft.selectedChoice, null);
+        } else {
+          const slots = [...draft.slots];
+          slots[slotIdx] = null;
+          fqMatchDraft[qi] = { slots, selectedChoice: null };
+          rerenderFn();
+        }
+      });
+      btn.addEventListener('dragstart', e => {
+        const qi = Number(btn.dataset.qi);
+        const slotIdx = Number(btn.dataset.slot);
+        e.dataTransfer?.setData('text/plain', JSON.stringify({ qi, choice: btn.dataset.choice, fromSlot: slotIdx }));
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-dropzone]').forEach(zone => {
+      zone.addEventListener('dragover', e => e.preventDefault());
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        try {
+          const data = JSON.parse(e.dataTransfer?.getData('text/plain') || '{}');
+          const qi = Number(zone.dataset.qi);
+          const slotIdx = Number(zone.dataset.slot);
+          if (data.qi === qi && typeof data.choice === 'string') {
+            placeChoiceIntoSlot(qi, slotIdx, data.choice, typeof data.fromSlot === 'number' ? data.fromSlot : null);
+          }
+        } catch {}
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.matchSubmit);
+        const item = getFqItem(qi);
+        if (!item) return;
+        const draft = getFqMatchDraft(item);
+        if (draft.slots.some(s => !s)) return;
+        fasalQuizAnswers[qi] = { slots: [...draft.slots] };
+        delete fqMatchDraft[qi];
+        persistFasalQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete fqMatchDraft[Number(btn.dataset.matchClear)];
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tf-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const rowIdx = Number(btn.dataset.row);
+        const valBool = btn.dataset.val === 'true';
+        const item = getFqItem(qi);
+        if (!item || isFqAnswered(item, fasalQuizAnswers[qi])) return;
+        const draft = getFqTfDraft(item);
+        draft.choices[rowIdx] = valBool;
+        fqTfDraft[qi] = { choices: draft.choices };
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tf-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.tfSubmit);
+        const item = getFqItem(qi);
+        if (!item) return;
+        const draft = getFqTfDraft(item);
+        if (draft.choices.some(c => typeof c !== 'boolean')) return;
+        fasalQuizAnswers[qi] = { choices: [...draft.choices] };
+        delete fqTfDraft[qi];
+        persistFasalQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tf-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete fqTfDraft[Number(btn.dataset.tfClear)];
+        rerenderFn();
+      });
+    });
+  }
+
+  function renderFasalEndQuizSection(fasalId, expanded = false) {
+    const groupId = `f${fasalId}`;
+    const groupMeta = FASAL_QUIZ_GROUPS.find(g => g.id === groupId);
+    if (!groupMeta) return '';
+    const items = getIndexedFqItems(groupId);
+    if (!items.length) return '';
+    const stats = computeFqStats(items);
+    const isComplete = stats.total > 0 && stats.answered >= stats.total;
+    if (!isComplete && fasalReaderSchema) fasalReaderSchema = false;
+
+    const schemaSheet = expanded && isComplete && fasalReaderSchema
+      ? renderFqSchemaSheetHtml(items, stats, groupMeta.label)
+      : '';
+
+    const bodyHtml = expanded
+      ? `${schemaSheet}<div class="quiz-list">${items.map((item, idx) => renderFqCardHtml(item, idx + 1, isComplete && fasalReaderSchema)).join('')}</div>`
+      : '';
+
+    return `
+      <section class="chapter-end-quiz-box" data-fasal-quiz-box="${fasalId}" aria-label="Kuiz Akhir Fasal ${fasalId}">
+        <div class="chapter-end-quiz-head">
+          <div>
+            <span class="quiz-q-pill" style="margin-bottom:4px;">UJIAN PENGUKUHAN AKHIR FASAL ${fasalId} · 5 JENIS SOALAN</span>
+            <h3>${escapeHtml(groupMeta.label)}</h3>
+            <p>Dijawab: <strong>${stats.answered} / ${stats.total}</strong> · Markah: <strong>${stats.correct} / ${stats.total} (${stats.pct}%)</strong> · Gred: <strong>${escapeHtml(stats.grade.label)}</strong></p>
+          </div>
+          <div class="fq-score-box">
+            <span class="fq-score-pill">${stats.correct} / ${stats.total} (${stats.pct}%)</span>
+            <button type="button" class="fq-btn" data-rquiz-toggle="${fasalId}">${expanded ? '▲ Tutup Soalan' : `📝 Jawab Soalan (${stats.total})`}</button>
+            <button type="button" class="fq-btn ${isComplete ? (fasalReaderSchema ? 'primary' : '') : 'is-locked'}" data-rquiz-schema="${fasalId}" aria-disabled="${isComplete ? 'false' : 'true'}">${isComplete ? (fasalReaderSchema ? 'Tutup Skema' : 'Skema Jawapan') : `🔒 Skema (${stats.answered}/${stats.total})`}</button>
+            <button type="button" class="fq-btn primary" data-rquiz-open="${groupId}">Buka di Tab Kuiz</button>
+          </div>
+        </div>
+        ${bodyHtml}
+      </section>
+    `;
+  }
+
+  function bindBaitsEndQuizEvents(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-rquiz-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fid = Number(btn.dataset.rquizToggle);
+        fasalInlineExpanded[fid] = !fasalInlineExpanded[fid];
+        const keepY = window.scrollY;
+        renderBaits();
+        window.scrollTo({ top: keepY, behavior: 'instant' });
+      });
+    });
+
+    container.querySelectorAll('[data-rquiz-schema]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fid = Number(btn.dataset.rquizSchema);
+        const groupId = `f${fid}`;
+        const groupMeta = FASAL_QUIZ_GROUPS.find(g => g.id === groupId);
+        const items = getIndexedFqItems(groupId);
+        const stats = computeFqStats(items);
+        const isComplete = stats.total > 0 && stats.answered >= stats.total;
+        if (!isComplete) {
+          openFqLockPopup(items, stats, groupMeta?.label || `Fasal ${fid}`, `[data-fasal-quiz-box="${fid}"]`);
+          return;
+        }
+        fasalReaderSchema = !fasalReaderSchema;
+        fasalInlineExpanded[fid] = true;
+        const keepY = window.scrollY;
+        renderBaits();
+        renderFasalQuiz();
+        window.scrollTo({ top: keepY, behavior: 'instant' });
+      });
+    });
+
+    container.querySelectorAll('[data-rquiz-open]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        fasalQuizGroup = btn.dataset.rquizOpen;
+        fasalQuizShowQuestions = true;
+        safeSetStorage('sd_fasal_quiz_group_v1', fasalQuizGroup);
+        const tabBtn = document.getElementById('tabBtn-quiz');
+        if (tabBtn) tabBtn.click();
+      });
+    });
+
+    container.querySelectorAll('.chapter-end-quiz-box').forEach(box => {
+      bindFasalQuizInteractiveEvents(box, () => {
+        const keepY = window.scrollY;
+        renderBaits();
+        renderFasalQuiz();
+        window.scrollTo({ top: keepY, behavior: 'instant' });
+      });
+    });
+  }
+
+  function renderFasalQuiz() {
+    const allItems = getIndexedFqItems('all');
+    const allStats = computeFqStats(allItems);
+    const scorePill = document.getElementById('quizScorePill');
+    if (scorePill) scorePill.textContent = `Keseluruhan: ${allStats.correct} / ${allStats.total} (${allStats.pct}%)`;
+
+    const dash = document.getElementById('quizDashboard');
+    if (dash) {
+      dash.innerHTML = FASAL_QUIZ_GROUPS.map(g => {
+        const gItems = getIndexedFqItems(g.id);
+        const st = computeFqStats(gItems);
+        const isActive = fasalQuizShowQuestions && fasalQuizGroup === g.id;
+        return `
+          <button type="button" class="quiz-dash-card ${isActive ? 'active' : ''}" data-dash-group="${g.id}">
+            <div class="qdc-top"><span class="qdc-tag">${escapeHtml(g.short)}</span><span class="qdc-pct">${st.pct}%</span></div>
+            <div class="qdc-title">${escapeHtml(g.label)}</div>
+            <div class="qdc-meta"><span>${st.correct} / ${st.total} betul</span><span>Dijawab: ${st.answered}/${st.total}</span></div>
+            <div class="qdc-bar"><div class="qdc-bar-fill" style="width:${st.progressPct}%"></div></div>
+          </button>
+        `;
+      }).join('') + `
+        <button type="button" class="quiz-dash-card ${fasalQuizShowQuestions && fasalQuizGroup === 'all' ? 'active' : ''}" data-dash-group="all">
+          <div class="qdc-top"><span class="qdc-tag">Semua Fasal</span><span class="qdc-pct">${allStats.pct}%</span></div>
+          <div class="qdc-title">Ujian Menyeluruh Ṣudāḥ Dā‘iyah (${allStats.total} Soalan · 5 Jenis)</div>
+          <div class="qdc-meta"><span>${allStats.correct} / ${allStats.total} betul</span><span>Dijawab: ${allStats.answered}/${allStats.total}</span></div>
+          <div class="qdc-bar"><div class="qdc-bar-fill" style="width:${allStats.progressPct}%"></div></div>
+        </button>
+      `;
+
+      dash.querySelectorAll('[data-dash-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fasalQuizGroup = btn.dataset.dashGroup;
+          fasalQuizShowQuestions = true;
+          fasalQuizRevealSchema = false;
+          safeSetStorage('sd_fasal_quiz_group_v1', fasalQuizGroup);
+          renderFasalQuiz();
+        });
+      });
+    }
+
+    const activeMetaObj = FASAL_QUIZ_GROUPS.find(g => g.id === fasalQuizGroup) || {
+      id: 'all',
+      label: `Kesemua 7 Fasal (${allStats.total} Soalan · 5 Jenis)`,
+    };
+    const items = getIndexedFqItems(fasalQuizGroup);
+    const stats = computeFqStats(items);
+    const isComplete = stats.total > 0 && stats.answered >= stats.total;
+    if (!isComplete && fasalQuizRevealSchema) fasalQuizRevealSchema = false;
+
+    const schemaBtn = document.getElementById('btnQuizSchemaToggle');
+    if (schemaBtn) {
+      if (!fasalQuizShowQuestions || !isComplete) {
+        schemaBtn.className = 'fq-btn is-locked';
+        schemaBtn.setAttribute('aria-disabled', 'true');
+        schemaBtn.setAttribute('aria-pressed', 'false');
+        schemaBtn.textContent = fasalQuizShowQuestions ? `🔒 Skema Jawapan (${stats.answered}/${stats.total})` : '🔒 Skema Jawapan';
+      } else {
+        schemaBtn.className = fasalQuizRevealSchema ? 'fq-btn primary' : 'fq-btn';
+        schemaBtn.setAttribute('aria-disabled', 'false');
+        schemaBtn.setAttribute('aria-pressed', fasalQuizRevealSchema ? 'true' : 'false');
+        schemaBtn.textContent = fasalQuizRevealSchema ? 'Tutup Skema Jawapan' : '🔓 Buka Skema Jawapan';
+      }
+    }
+
+    const activeMetaEl = document.getElementById('quizActiveMeta');
+    if (activeMetaEl) {
+      if (!fasalQuizShowQuestions) {
+        activeMetaEl.innerHTML = '';
+      } else {
+        activeMetaEl.innerHTML = `
+          <div class="quiz-active-summary">
+            <div class="qas-left">
+              <h3>${escapeHtml(activeMetaObj.label)}</h3>
+              <p>Kemajuan: <strong>${stats.answered} / ${stats.total}</strong> soalan dijawab (${stats.progressPct}%) · Skor betul: <strong>${stats.correct} / ${stats.total}</strong></p>
+            </div>
+            <div class="qas-metrics">
+              <div class="qas-pct-box"><strong>${stats.pct}%</strong><span>${stats.correct}/${stats.total} betul</span></div>
+              <span class="qas-grade ${stats.grade.cls}">${escapeHtml(stats.grade.label)}</span>
+              <button type="button" class="fq-btn" id="resetActiveFqGroupBtn">Ulang Set Ini</button>
+            </div>
+          </div>
+        `;
+        activeMetaEl.querySelector('#resetActiveFqGroupBtn')?.addEventListener('click', () => {
+          items.forEach(it => {
+            delete fasalQuizAnswers[it.qi];
+            delete fqMatchDraft[it.qi];
+            delete fqTfDraft[it.qi];
+            delete fqMultiDraft[it.qi];
+            delete fqFillDraft[it.qi];
+          });
+          fasalQuizRevealSchema = false;
+          persistFasalQuizAnswers();
+          renderFasalQuiz();
+          renderBaits();
+        });
+      }
+    }
+
+    const mount = document.getElementById('quizMount');
+    if (!mount) return;
+    if (!fasalQuizShowQuestions) {
+      mount.innerHTML = '<p class="quiz-empty-hint">Pilih mana-mana kad Fasal di atas untuk mula menjawab 5 jenis soalan kuiz (MCQ Tunggal, Multi Jawapan, Padanan A–B, Betul/Salah &amp; Isi Tempat Kosong). Setiap bait juga masih mengekalkan latihan ABM Arab &amp; Usrah tersendiri.</p>';
+      return;
+    }
+
+    const schemaSheet = isComplete && fasalQuizRevealSchema
+      ? renderFqSchemaSheetHtml(items, stats, activeMetaObj.label)
+      : '';
+
+    mount.innerHTML = `
+      ${schemaSheet}
+      ${items.map((item, idx) => renderFqCardHtml(item, idx + 1, isComplete && fasalQuizRevealSchema)).join('')}
+    `;
+
+    bindFasalQuizInteractiveEvents(mount, () => {
+      const keepY = window.scrollY;
+      renderFasalQuiz();
+      renderBaits();
+      window.scrollTo({ top: keepY, behavior: 'instant' });
+    });
+  }
+
+  document.getElementById('btnResetQuiz')?.addEventListener('click', () => {
+    fasalQuizAnswers = {};
+    fqMatchDraft = {};
+    fqTfDraft = {};
+    fqMultiDraft = {};
+    fqFillDraft = {};
+    fasalQuizRevealSchema = false;
+    fasalReaderSchema = false;
+    persistFasalQuizAnswers();
+    renderFasalQuiz();
+    renderBaits();
+    showToast('Semua jawapan kuiz Fasal diset semula.');
+  });
+
+  document.getElementById('closeQuizLockModal')?.addEventListener('click', () => {
+    document.getElementById('quizLockModal')?.close();
+  });
+
+  document.getElementById('quizLockModal')?.addEventListener('click', e => {
+    const dlg = document.getElementById('quizLockModal');
+    if (dlg && e.target === dlg) dlg.close();
+  });
+
+  document.getElementById('btnQuizSchemaToggle')?.addEventListener('click', () => {
+    if (!fasalQuizShowQuestions) {
+      const allItems = getIndexedFqItems('all');
+      openFqLockPopup(allItems, computeFqStats(allItems), 'Keseluruhan Kuiz Fasal', '');
+      return;
+    }
+    const items = getIndexedFqItems(fasalQuizGroup);
+    const stats = computeFqStats(items);
+    const isComplete = stats.total > 0 && stats.answered >= stats.total;
+    if (!isComplete) {
+      const activeMetaObj = FASAL_QUIZ_GROUPS.find(g => g.id === fasalQuizGroup) || { label: 'Semua Fasal' };
+      openFqLockPopup(items, stats, activeMetaObj.label, '#quizMount');
+      return;
+    }
+    fasalQuizRevealSchema = !fasalQuizRevealSchema;
+    renderFasalQuiz();
+  });
 
   enableCopyProtection();
   applyScale();
