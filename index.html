@@ -24,7 +24,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 
 <body>
@@ -40,8 +40,11 @@
     <div class="controls">
       <button id="btnAppMode" class="btn mode-btn" aria-pressed="false"
         title="Tukar antara Mod ABM Bahasa Arab dan Mod Usrah / Tarbiah Bahasa Melayu">Mod: ABM Arab ⇄</button>
-      <button id="btnShowArab" class="btn active hidden" aria-pressed="true"
-        title="Tunjukkan atau sembunyikan teks Arab asal (Mod Usrah BM)">Teks Arab: PAPAR</button>
+      <div class="lang-mode-group" id="langModeGroup" role="group" aria-label="Mod Paparan Bahasa">
+        <button type="button" class="btn lang-mode-btn active" data-lang="bilingual" aria-pressed="true" onclick="setLangMode('bilingual')">Selari M/A</button>
+        <button type="button" class="btn lang-mode-btn" data-lang="melayu" aria-pressed="false" onclick="setLangMode('melayu')">Melayu</button>
+        <button type="button" class="btn lang-mode-btn" data-lang="arab" aria-pressed="false" onclick="setLangMode('arab')">Arab</button>
+      </div>
       <button id="btnTasykil" class="btn active" aria-pressed="true"
         title="Hidupkan atau sembunyikan baris untuk latihan bacaan pelajar">Tasykil: HIDUP</button>
       <button id="btnSlideMode" class="btn" aria-pressed="false"
@@ -230,7 +233,7 @@
   </div>
 
   <script src="data.js?v=1"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 
 </html>

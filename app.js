@@ -46,6 +46,10 @@
   // Mod aplikasi: 'arab' (lalai — ABM Bahasa Arab) atau 'usrah' (Modul Usrah & Tarbiah BM)
   let appMode = safeGetStorage('sd_app_mode', 'arab') === 'usrah' ? 'usrah' : 'arab';
   let showArab = safeGetStorage('sd_show_arab', 'true') !== 'false';
+  const savedLangMode = safeGetStorage('sd_lang_mode', '');
+  let langMode = ['bilingual', 'melayu', 'arab'].includes(savedLangMode)
+    ? savedLangMode
+    : ((appMode === 'usrah' && !showArab) ? 'melayu' : 'bilingual');
   let showTasykil = true;
   let slideMode = false;
   let slideIndex = 0;
@@ -147,14 +151,13 @@
       btnAppMode.classList.toggle('usrah-mode', isUsrah);
       btnAppMode.setAttribute('aria-pressed', String(isUsrah));
     }
-    if (btnShowArab) {
-      btnShowArab.classList.toggle('hidden', !isUsrah);
-      btnShowArab.classList.toggle('active', showArab);
-      btnShowArab.setAttribute('aria-pressed', String(showArab));
-      btnShowArab.textContent = showArab ? 'Teks Arab: PAPAR' : 'Teks Arab: SEMBUNYI';
-    }
-    // Dalam Mod ABM Arab, teks Arab sentiasa dipaparkan; dalam Mod Usrah, ikut pilihan pengguna
-    document.body.classList.toggle('hide-arab', isUsrah && !showArab);
+    document.querySelectorAll('.lang-mode-btn').forEach(btn => {
+      const act = btn.dataset.lang === langMode;
+      btn.classList.toggle('active', act);
+      btn.setAttribute('aria-pressed', String(act));
+    });
+    document.body.classList.toggle('hide-arab', langMode === 'melayu');
+    document.body.classList.toggle('hide-melayu', langMode === 'arab');
 
     const brandSub = document.getElementById('brandSub');
     if (brandSub) {
@@ -166,10 +169,17 @@
     const heroTip = document.getElementById('heroModeTip');
     if (heroTip) {
       heroTip.innerHTML = isUsrah
-        ? '<strong>Mod Aktif — Usrah &amp; Tarbiah (BM):</strong> Paparan mengutamakan terjemahan Melayu, audio bacaan BM, <strong>Kuiz Fiqh Dakwah</strong>, dan <strong>Latihan Refleksi</strong>. Klik <strong>Teks Arab: SEMBUNYI</strong> jika mahu fokus teks Melayu, atau tukar ke <strong>Mod: ABM Arab</strong> pada bila-bila masa.'
-        : '<strong>Mod Aktif — ABM Bahasa Arab:</strong> Gunakan <strong>Paparan: SLAID</strong> untuk bentangkan satu bait di kelas, tukar <strong>Tasykil: HIDUP / UJI BACAAN</strong>, dan uji pelajar dengan <strong>Kuiz ABM Arab</strong> serta <strong>Latihan Menterjemah</strong>. Klik <strong>Mod: ABM Arab ⇄</strong> di bar atas untuk beralih ke <strong>Mod Usrah / BM</strong>.';
+        ? '<strong>Mod Aktif — Usrah &amp; Tarbiah (BM):</strong> Paparan mengutamakan terjemahan Melayu, audio bacaan BM, <strong>Kuiz Fiqh Dakwah</strong>, dan <strong>Latihan Refleksi</strong>. Gunakan butang <strong>Selari M/A · Melayu · Arab</strong> di bar atas untuk menukar fokus paparan teks pada bila-bila masa.'
+        : '<strong>Mod Aktif — ABM Bahasa Arab:</strong> Gunakan <strong>Paparan: SLAID</strong> untuk bentangkan satu bait di kelas, tukar <strong>Tasykil: HIDUP / UJI BACAAN</strong>, dan pilih <strong>Selari M/A · Melayu · Arab</strong> di bar atas untuk fokus teks Arab, Melayu, atau kedua-duanya.';
     }
   }
+
+  window.setLangMode = function (mode) {
+    if (!['bilingual', 'melayu', 'arab'].includes(mode)) return;
+    langMode = mode;
+    safeSetStorage('sd_lang_mode', mode);
+    applyAppModeUi();
+  };
 
   if (btnAppMode) {
     btnAppMode.addEventListener('click', () => {
@@ -177,14 +187,6 @@
       safeSetStorage('sd_app_mode', appMode);
       applyAppModeUi();
       renderAll();
-    });
-  }
-
-  if (btnShowArab) {
-    btnShowArab.addEventListener('click', () => {
-      showArab = !showArab;
-      safeSetStorage('sd_show_arab', String(showArab));
-      applyAppModeUi();
     });
   }
 

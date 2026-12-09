@@ -1015,12 +1015,48 @@ body.dark .pod-speaker.p2 {
   color: #d8f3dc;
 }
 
-body.hide-arab .ar-only {
+.lang-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.lang-mode-btn {
+  padding: 5px 9px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 0.8rem;
+}
+
+.lang-mode-btn.active {
+  background: #f59e0b !important;
+  border-color: #fbbf24 !important;
+  color: #111827 !important;
+  font-weight: 700;
+}
+
+body.hide-arab .ar-only,
+body.hide-arab .bait-verse-ar,
+body.hide-arab .col-ar {
+  display: none !important;
+}
+
+body.hide-melayu .ms-only,
+body.hide-melayu .bait-verse-ms,
+body.hide-melayu .bait-verse-ms-hero,
+body.hide-melayu .col-ms,
+body.hide-melayu .tadabbur-box {
   display: none !important;
 }
 
 body.hide-arab .bait-body,
-body.hide-arab .bi-block {
+body.hide-arab .bi-block,
+body.hide-melayu .bait-body,
+body.hide-melayu .bi-block {
   grid-template-columns: 1fr !important;
 }
 
