@@ -2584,6 +2584,100 @@
     if (dlg && e.target === dlg) dlg.close();
   });
 
+  const TRANSLIT_CONSONANTS = [
+    ['ا / أ / إ', '— (awal) / ’', 'Aḥmad, Islām, al-Qur’ān, ibā’'],
+    ['ب', 'b', 'bayt, al-bī’ah, al-baqā’'],
+    ['ت', 't', 'tarbiyah, tawḥīd, tabyīn'],
+    ['ث', 'th', 'thawābit, al-tsawrah, ḥadīth'],
+    ['ج', 'j', 'jihād, al-jamā‘ah, al-najwā'],
+    ['ح', 'ḥ', 'ḥikmah, raḥmah, Muḥammad'],
+    ['خ', 'kh', 'khātimah, akhlāq, khulūd'],
+    ['د', 'd', 'dā‘iyah, da‘wah, al-dīn'],
+    ['ذ', 'dh', 'dhikr, badhl, al-nadhīr'],
+    ['ر', 'r', 'al-Rāsyid, rūḥ, risālah'],
+    ['ز', 'z', 'zād, zamān, ‘azz'],
+    ['س', 's', 'sīrah, sakīnah, al-nafs'],
+    ['ش', 'sy', 'syarī‘ah, syūrā, syu‘ūr'],
+    ['ص', 'ṣ', 'ṣudāḥ, ṣabr, ikhlāṣ'],
+    ['ض', 'ḍ', 'ḍiyā’, farḍ, al-arḍ'],
+    ['ط', 'ṭ', 'ṭarīq, ṭā‘ah, khaṭw'],
+    ['ظ', 'ẓ', 'ẓāhir, niẓām, ẓilāl'],
+    ['ع', '‘', 'al-da‘wah, ‘azm, syar‘ī'],
+    ['غ', 'gh', 'ghāyah, ghayb, ghurūr'],
+    ['ف', 'f', 'fiqh, fawz, fatḥ'],
+    ['ق', 'q', 'qalb, qiyādah, al-yaqīn'],
+    ['ك', 'k', 'kalimah, kifāḥ, kitāb'],
+    ['ل', 'l', 'li-llāh, liwā’, al-layl'],
+    ['م', 'm', 'munājah, madā, ummah'],
+    ['ن', 'n', 'al-nūr, nidā’, nafs'],
+    ['هـ', 'h', 'himmah, hidāyah, hijrah'],
+    ['و', 'w', 'waḥy, wafā’, watan'],
+    ['ي', 'y', 'al-yaqīn, al-dā‘iyyah, ḥayāh'],
+    ['ة', 'h / t', 'dā‘iyah (waqaf) · risālat al-da‘wah (iḍāfah)'],
+    ['ء', '’', 'ṣudāḥ al-dā‘ī, ‘ulamā’, nidā’'],
+  ];
+
+  function renderTranslitModal() {
+    const body = document.getElementById('translitModalBody');
+    if (!body) return;
+    const half = Math.ceil(TRANSLIT_CONSONANTS.length / 2);
+    const renderRows = (rows) => rows.map(([ar, rumi, ex]) => `
+      <tr>
+        <td class="translit-ar-glyph" dir="rtl" lang="ar">${escapeHtml(ar)}</td>
+        <td><span class="translit-rumi-code">${escapeHtml(rumi)}</span></td>
+        <td><em>${escapeHtml(ex)}</em></td>
+      </tr>
+    `).join('');
+    body.innerHTML = `
+      <div class="translit-intro">
+        <h2>Piawaian Transliterasi Arab–Rumi <em>Ṣudāḥ Dā‘iyah</em></h2>
+        <p>Aplikasi ini menggunakan sistem transliterasi ilmiah <strong>Akademik Nusantara / JAKIM–DBP</strong> (berasaskan jadual Library of Congress dengan penyesuaian konsonan Melayu seperti <strong>sy</strong> bagi <em>ش</em>), agar bacaan bait syair, istilah tarbiah haraki dan nama tokoh kekal tepat di mod ABM Arab dan mod Usrah BM.</p>
+      </div>
+      <div>
+        <h3 class="translit-section-title">1. Jadual Padanan Konsonan Arab – Rumi (30 Huruf &amp; Tanda)</h3>
+        <div class="translit-two-col">
+          <div class="translit-table-wrap"><table class="translit-table"><thead><tr><th>Huruf</th><th>Rumi</th><th>Contoh dalam Aplikasi</th></tr></thead><tbody>${renderRows(TRANSLIT_CONSONANTS.slice(0, half))}</tbody></table></div>
+          <div class="translit-table-wrap"><table class="translit-table"><thead><tr><th>Huruf</th><th>Rumi</th><th>Contoh dalam Aplikasi</th></tr></thead><tbody>${renderRows(TRANSLIT_CONSONANTS.slice(half))}</tbody></table></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="translit-section-title">2. Vokal Pendek, Vokal Panjang (Mad), Diftong &amp; Syaddah</h3>
+        <div class="translit-table-wrap">
+          <table class="translit-table">
+            <thead><tr><th>Kategori</th><th>Tanda / Gabungan</th><th>Padanan Rumi</th><th>Contoh Penggunaan</th></tr></thead>
+            <tbody>
+              <tr><td>Vokal Pendek</td><td><span class="translit-ar-glyph" dir="rtl" lang="ar">فَتْحَة · كَسْرَة · ضَمَّة</span></td><td><span class="translit-rumi-code">a · i · u</span></td><td><em>fiqh, ‘ilm, ṣabr</em></td></tr>
+              <tr><td>Vokal Panjang (Mad)</td><td><span class="translit-ar-glyph" dir="rtl" lang="ar">ا / ى · ي · و</span></td><td><span class="translit-rumi-code">ā · ī · ū</span></td><td><em>ṣudāḥ, dā‘iyah, syūrā</em></td></tr>
+              <tr><td>Diftong</td><td><span class="translit-ar-glyph" dir="rtl" lang="ar">ـَوْ · ـَيْ</span></td><td><span class="translit-rumi-code">aw · ay</span></td><td><em>qawm, bayt, layl</em></td></tr>
+              <tr><td>Syaddah / Tasydīd</td><td>Huruf berganda</td><td><span class="translit-rumi-code">bb, mm, -iyy / -iyyah</span></td><td><em>Muḥammad, ummah, rabbāniyyah</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 class="translit-section-title">3. Kaedah Penulisan &amp; Penyelarasan Bahasa Melayu</h3>
+        <ul class="translit-rules-list">
+          <li><strong>Kata Sandang (<em>Alif-Lām</em> / الـ):</strong> Ditulis secara seragam dengan <strong>al-</strong> tanpa asimilasi huruf syamsiah demi menjaga ketepatan akar kata Arab — cth: <em>al-Rāsyid</em>, <em>al-Dā‘iyah</em>, <em>al-Nūr</em>.</li>
+          <li><strong>Pembezaan <em>‘Ayn</em> (‘) dan <em>Hamzah</em> (’):</strong> Konsonan <strong>ع</strong> diwakili tanda koma terbalik atas membuka (<strong>‘</strong>, cth: <em>da‘wah</em>, <em>dā‘ī</em>), manakala hamzah tengah/akhir <strong>ء</strong> diwakili apostrof menutup (<strong>’</strong>, cth: <em>nidā’</em>, <em>‘ulamā’</em>).</li>
+          <li><strong>Kata Pinjaman Serapan DBP vs Istilah Teknikal:</strong> Kata pinjaman Arab baku dalam ejaan DBP dikekalkan dalam prosa terjemahan tanpa diakritik berat (<em>al-Quran, hadis, solat, jihad, dakwah, tarbiah</em>), manakala judul, nama tokoh dan istilah khusus Arab menggunakan transliterasi penuh.</li>
+          <li><strong>Ayat &amp; Bait Bertasykil Penuh:</strong> Setiap bait syair dipaparkan dalam teks Arab bertasykil penuh yang boleh ditogol (<em>Tasykil: HIDUP/PADAM</em>) berserta audio suara.</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function openTranslitModal() {
+    renderTranslitModal();
+    document.getElementById('translitModal')?.showModal();
+  }
+  document.getElementById('openTranslitBtn')?.addEventListener('click', openTranslitModal);
+  document.getElementById('closeTranslitModal')?.addEventListener('click', () => document.getElementById('translitModal')?.close());
+  document.getElementById('footerCloseTranslitModal')?.addEventListener('click', () => document.getElementById('translitModal')?.close());
+  document.getElementById('translitModal')?.addEventListener('click', e => {
+    const dlg = document.getElementById('translitModal');
+    if (dlg && e.target === dlg) dlg.close();
+  });
+
   document.getElementById('btnQuizSchemaToggle')?.addEventListener('click', () => {
     if (!fasalQuizShowQuestions) {
       const allItems = getIndexedFqItems('all');
