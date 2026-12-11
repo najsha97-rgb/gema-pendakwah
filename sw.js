@@ -1,9 +1,9 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v18-translit';
+const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=18_translit',
-  './app.js?v=18_translit',
+  './styles.css?v=19_drawer',
+  './app.js?v=19_drawer',
   './data.js?v=18_translit',
   './manifest.json',
   './images/hero-bg.jpg',

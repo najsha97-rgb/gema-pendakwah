@@ -660,6 +660,117 @@
     document.querySelectorAll('.pill-btn').forEach(p => {
       p.classList.toggle('active', p.dataset.fid === fasalSelect.value);
     });
+    document.querySelectorAll('.drawer-fasal-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.fid === fasalSelect.value);
+    });
+  }
+
+  function syncDrawerTabs() {
+    document.querySelectorAll('.drawer-tab-btn').forEach(b => {
+      const on = b.dataset.tab === activeTab;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+  }
+
+  function populateDrawerFasals() {
+    const host = document.getElementById('drawerFasalList');
+    if (!host) return;
+    const btns = [`<button type="button" class="drawer-fasal-btn${fasalSelect.value === 'all' ? ' active' : ''}" data-fid="all">Semua Fasal (Bait 1 – 106)</button>`];
+    DATA.fasals.forEach(f => {
+      btns.push(`<button type="button" class="drawer-fasal-btn${fasalSelect.value === String(f.id) ? ' active' : ''}" data-fid="${f.id}">Fasal ${f.id} (${f.start}–${f.end})</button>`);
+    });
+    host.innerHTML = btns.join('');
+    host.querySelectorAll('.drawer-fasal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const baitsTabBtn = document.querySelector('.tab-btn[data-tab="baits"]');
+        if (activeTab !== 'baits' && baitsTabBtn) baitsTabBtn.click();
+        fasalSelect.value = btn.dataset.fid;
+        slideIndex = 0;
+        updatePills();
+        renderBaits();
+        closeNavDrawer(false);
+        scrollToBaitsContent('smooth');
+      });
+    });
+  }
+
+  const mobileMq = window.matchMedia('(max-width: 1024px)');
+  function setOutsideDrawerInert(isInert) {
+    ['header.topbar', 'nav.nav-tabs', 'main.container'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.inert = isInert;
+    });
+  }
+  function openNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    const closeBtn = document.getElementById('closeDrawerBtn');
+    if (!dr || !bd) return;
+    dr.inert = false;
+    dr.classList.add('open');
+    dr.setAttribute('role', 'dialog');
+    dr.setAttribute('aria-modal', 'true');
+    bd.classList.remove('hidden');
+    setOutsideDrawerInert(true);
+    document.body.classList.add('drawer-open');
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'true');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeNavDrawer(restoreFocus = true) {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    if (!dr || !bd) return;
+    const wasOpen = dr.classList.contains('open');
+    dr.classList.remove('open');
+    dr.removeAttribute('aria-modal');
+    bd.classList.add('hidden');
+    setOutsideDrawerInert(false);
+    document.body.classList.remove('drawer-open');
+    if (mobileMq.matches) dr.inert = true;
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen && restoreFocus && hdrBtn && mobileMq.matches) hdrBtn.focus();
+  }
+  function setupDrawerControls() {
+    const dr = document.getElementById('mobileNavDrawer');
+    if (dr && mobileMq.matches) dr.inert = true;
+    document.getElementById('headerMenuBtn')?.addEventListener('click', () => {
+      if (dr?.classList.contains('open')) closeNavDrawer(true);
+      else openNavDrawer();
+    });
+    document.getElementById('closeDrawerBtn')?.addEventListener('click', () => closeNavDrawer(true));
+    document.getElementById('drawerBackdrop')?.addEventListener('click', () => closeNavDrawer(true));
+    document.querySelectorAll('.drawer-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.querySelector(`.tab-btn[data-tab="${btn.dataset.tab}"]`);
+        closeNavDrawer(false);
+        if (target) target.click();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && dr?.classList.contains('open')) closeNavDrawer(true);
+    });
+    if (dr) {
+      let sx = 0, sy = 0, tr = false;
+      dr.addEventListener('touchstart', e => {
+        if (!mobileMq.matches || !dr.classList.contains('open') || e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; tr = true;
+      }, { passive: true });
+      dr.addEventListener('touchend', e => {
+        if (!tr || e.changedTouches.length !== 1) return;
+        tr = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.4) closeNavDrawer(true);
+      }, { passive: true });
+    }
+    const syncInert = () => { if (dr) dr.inert = mobileMq.matches && !dr.classList.contains('open'); };
+    if (mobileMq.addEventListener) mobileMq.addEventListener('change', syncInert);
+    populateDrawerFasals();
   }
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -691,6 +802,7 @@
       document.getElementById('sec-muhasabah').classList.toggle('hidden', activeTab !== 'muhasabah');
       document.getElementById('sec-quiz')?.classList.toggle('hidden', activeTab !== 'quiz');
       document.getElementById('sec-pdp').classList.toggle('hidden', activeTab !== 'pdp');
+      syncDrawerTabs();
       renderAll();
     });
   });
@@ -2699,6 +2811,7 @@
   enableCopyProtection();
   applyScale();
   applyAppModeUi();
+  setupDrawerControls();
   renderAll();
 
   // Sokongan butang pemasangan PWA

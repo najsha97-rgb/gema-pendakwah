@@ -24,17 +24,22 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=18_translit" />
+  <link rel="stylesheet" href="styles.css?v=19_drawer" />
 </head>
 
 <body>
   <header class="topbar">
-    <div class="brand">
-      <img src="icons/icon-192.png" alt="Logo Sudah al-Daiyah" />
-      <div>
-        <div class="brand-title"><span class="brand-ar" lang="ar" dir="rtl">صُدَاحُ دَاعِيَةٍ</span> • Gema Seorang
-          Pendakwah</div>
-        <div id="brandSub" class="brand-sub">Edisi Induk 2-dalam-1: ABM Bahasa Arab &amp; Modul Usrah Fiqh Dakwah</div>
+    <div class="topbar-start">
+      <button id="headerMenuBtn" class="header-menu-btn mobile-only" type="button" aria-label="Buka Menu Bahagian &amp; Fasal" title="Buka Menu Bahagian &amp; Fasal" aria-expanded="false" aria-controls="mobileNavDrawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand">
+        <img src="icons/icon-192.png" alt="Logo Sudah al-Daiyah" />
+        <div>
+          <div class="brand-title"><span class="brand-ar" lang="ar" dir="rtl">صُدَاحُ دَاعِيَةٍ</span> • Gema Seorang
+            Pendakwah</div>
+          <div id="brandSub" class="brand-sub">Edisi Induk 2-dalam-1: ABM Bahasa Arab &amp; Modul Usrah Fiqh Dakwah</div>
+        </div>
       </div>
     </div>
     <div class="controls">
@@ -279,8 +284,34 @@
     <span id="toastMsg">Kandungan dilindungi. Sila baca secara terus dalam aplikasi 📖</span>
   </div>
 
+  <aside id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="Menu Bahagian &amp; Fasal">
+    <div class="drawer-title-bar">
+      <div class="drawer-brand-mini">
+        <img src="icons/icon-192.png" alt="" class="drawer-brand-logo" width="30" height="30" />
+        <div>
+          <div class="drawer-title-main">Menu &amp; Fasal</div>
+          <div class="drawer-title-sub">Ṣudāḥ Dā‘iyah · 106 Bait</div>
+        </div>
+      </div>
+      <button type="button" id="closeDrawerBtn" class="btn drawer-close-btn" aria-label="Tutup Menu">✕</button>
+    </div>
+    <div class="drawer-section-label">Bahagian Utama</div>
+    <nav class="drawer-nav-tabs" aria-label="Navigasi Pantas Bahagian">
+      <button type="button" class="drawer-tab-btn active" data-tab="baits" aria-current="page">106 Bait &amp; Syarah</button>
+      <button type="button" class="drawer-tab-btn" data-tab="bookmarks">Bait Ditanda (★)</button>
+      <button type="button" class="drawer-tab-btn" data-tab="muqaddimah">Mukadimah Lengkap</button>
+      <button type="button" class="drawer-tab-btn" data-tab="maghza">Kulit &amp; Penutup</button>
+      <button type="button" class="drawer-tab-btn" data-tab="muhasabah">🎬 Ruang Muhasabah &amp; Nasyid</button>
+      <button type="button" class="drawer-tab-btn" data-tab="quiz">📝 Kuiz Fasal (70)</button>
+      <button type="button" class="drawer-tab-btn" data-tab="pdp">Panduan PdP &amp; Usrah</button>
+    </nav>
+    <div class="drawer-section-label">Lompat ke Fasal</div>
+    <div id="drawerFasalList" class="drawer-fasal-list"></div>
+  </aside>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
   <script src="data.js?v=18_translit"></script>
-  <script src="app.js?v=18_translit"></script>
+  <script src="app.js?v=19_drawer"></script>
 </body>
 
 </html>
