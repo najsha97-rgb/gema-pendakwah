@@ -333,7 +333,7 @@
       }).join('');
       arBar.innerHTML = `<span style="font-weight:700;color:var(--primary);">🎙️ Suara Syair Arab Fusha Aktif:</span> <select aria-label="Pilih suara bacaan Arab" onchange="setArabicVoice(this.value)">${opts}</select>`;
     } else {
-      arBar.innerHTML = `<span style="color:var(--accent);font-weight:600;">ℹ️ Tip Audio Arab: Buka di Microsoft Edge atau pasang pek bahasa <em>Arabic (Saudi Arabia)</em> di Windows untuk suara <strong>Microsoft Hamed / Zariyah</strong>.</span>`;
+      arBar.innerHTML = `<span style="color:var(--accent);font-weight:600;">ℹ️ Tip Audio Arab: Guna pelayar <strong>Chrome</strong>, <strong>Firefox</strong> atau <strong>Edge</strong> (elak <em>Samsung / Mi Browser</em>) &amp; pasang pek <em>Arabic</em> di Tetapan TTS telefon.</span>`;
     }
   }
 
@@ -400,7 +400,7 @@
       utter.onerror = (e) => {
         if (currentArabicUtterance === utter) currentArabicUtterance = null;
         if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
-        if (typeof showToast === 'function') showToast('Suara Arab gagal dimainkan. Pasang pek Arabic di Tetapan Teks-ke-Pertuturan telefon atau guna Edge.');
+        if (typeof showToast === 'function') showToast('Suara Arab gagal dimainkan. Guna Chrome, Firefox atau Edge (elak Samsung/Mi Browser) & pasang pek Arabic di Tetapan TTS telefon.');
         if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
           activeBaitSpeech = null;
           updateBaitAudioButtons();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-tts4';
+const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-tts5';
 const CORE_ASSETS = [
   './',
   './index.html',
