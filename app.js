@@ -365,13 +365,6 @@
       return;
     }
     const arVoice = pickBestArabicVoice();
-    if (!arVoice) {
-      alert(
-        'Suara Bahasa Arab (ar-SA) belum ditemui pada pelayar/Windows ini.\n\n' +
-        'Sila buka di Microsoft Edge (yang mempunyai suara Microsoft Hamed / Zariyah ar-SA) atau tambah bahasa Arabic (Saudi Arabia) dalam Windows Settings > Time & language > Language & region.'
-      );
-      return;
-    }
     if (podcastPlaying) window.stopPodcast();
     stopBmAudioEl();
     const mySession = ++ttsSessionId;
@@ -382,7 +375,7 @@
 
     const chosenRate = rate || 0.86;
     const kind = chosenRate <= 0.7 ? 'ar-slow' : 'ar-normal';
-    const isOnlineNeural = /online|natural/i.test(arVoice.name || '');
+    const isOnlineNeural = !!(arVoice && /online|natural/i.test(arVoice.name || ''));
     const spokenText = cleanTtsArabic(b.sadr_ar + ' ، ' + b.ajuz_ar, isOnlineNeural);
 
     activeBaitSpeech = { num, kind };
@@ -392,8 +385,8 @@
       if (mySession !== ttsSessionId) return;
       const utter = new SpeechSynthesisUtterance(spokenText);
       currentArabicUtterance = utter;
-      utter.voice = arVoice;
-      utter.lang = arVoice.lang || 'ar-SA';
+      if (arVoice) utter.voice = arVoice;
+      utter.lang = (arVoice && arVoice.lang) ? arVoice.lang : 'ar-SA';
       utter.rate = chosenRate;
       utter.pitch = 0.98;
 
@@ -407,6 +400,7 @@
       utter.onerror = (e) => {
         if (currentArabicUtterance === utter) currentArabicUtterance = null;
         if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
+        if (typeof showToast === 'function') showToast('Suara Arab gagal dimainkan. Pasang pek Arabic di Tetapan Teks-ke-Pertuturan telefon atau guna Edge.');
         if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
           activeBaitSpeech = null;
           updateBaitAudioButtons();
@@ -416,11 +410,7 @@
       synth.speak(utter);
     };
 
-    if (wasBusy) {
-      setTimeout(startSpeak, 60);
-    } else {
-      startSpeak();
-    }
+    if (wasBusy) { setTimeout(startSpeak, 60); } else { startSpeak(); }
   };
 
   // Alias serasi ke belakang untuk Mod Usrah BM
@@ -678,7 +668,7 @@
     const host = document.getElementById('drawerFasalList');
     if (!host) return;
     const btns = [`<button type="button" class="drawer-fasal-btn${fasalSelect.value === 'all' ? ' active' : ''}" data-fid="all">Semua Fasal (Bait 1 – 106)</button>`];
-    DATA.fasals.forEach(f => {
+    (DATA.fasal || DATA.fasals || []).forEach(f => {
       btns.push(`<button type="button" class="drawer-fasal-btn${fasalSelect.value === String(f.id) ? ' active' : ''}" data-fid="${f.id}">Fasal ${f.id} (${f.start}–${f.end})</button>`);
     });
     host.innerHTML = btns.join('');
@@ -1341,6 +1331,8 @@
   };
 
   if ('speechSynthesis' in window) {
+    setTimeout(renderArabicVoiceBar, 350);
+    setTimeout(renderArabicVoiceBar, 1200);
     window.speechSynthesis.onvoiceschanged = function () {
       renderArabicVoiceBar();
       Object.keys(openPodcasts).forEach(fid => {
