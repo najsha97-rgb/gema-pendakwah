@@ -356,22 +356,51 @@
 
   let ttsSessionId = 0;
   let currentArabicUtterance = null;
+  const R2_AUDIO_BASE = 'https://pub-b787df2470f24616a37ee7897414a45b.r2.dev/11-sudah-al-daiyah';
+  let r2AudioKeys = new Set();
+  let arAudioEl = null;
+
+  async function loadR2AudioManifest() {
+    try {
+      const resp = await fetch(`${R2_AUDIO_BASE}/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const payload = await resp.json();
+      if (payload && Array.isArray(payload.keys)) {
+        r2AudioKeys = new Set(payload.keys);
+        renderArabicVoiceBar();
+      }
+    } catch (_) {}
+  }
+
+  function stopArAudioEl() {
+    if (arAudioEl) {
+      arAudioEl.onended = null;
+      arAudioEl.onerror = null;
+      arAudioEl.pause();
+      try { arAudioEl.currentTime = 0; } catch (_) {}
+    }
+  }
 
   window.speakBait = function (num, rate) {
     const b = DATA.baits.find(x => x.num === num);
     if (!b) return;
-    if (!('speechSynthesis' in window)) {
+    const key = `bait-${num}`;
+    const hasR2 = r2AudioKeys.has(key);
+    if (!hasR2 && !('speechSynthesis' in window)) {
       alert('Pelayar anda tidak menyokong sintesis suara terbina dalam. Sila gunakan Chrome atau Edge terkini.');
       return;
     }
     const arVoice = pickBestArabicVoice();
     if (podcastPlaying) window.stopPodcast();
     stopBmAudioEl();
+    stopArAudioEl();
     const mySession = ++ttsSessionId;
-    const synth = window.speechSynthesis;
-    const wasBusy = synth.speaking || synth.pending;
-    try { synth.cancel(); } catch (_) {}
-    try { if (synth.paused) synth.resume(); } catch (_) {}
+    const synth = ('speechSynthesis' in window) ? window.speechSynthesis : null;
+    const wasBusy = synth ? (synth.speaking || synth.pending) : false;
+    if (synth) {
+      try { synth.cancel(); } catch (_) {}
+      try { if (synth.paused) synth.resume(); } catch (_) {}
+    }
 
     const chosenRate = rate || 0.86;
     const kind = chosenRate <= 0.7 ? 'ar-slow' : 'ar-normal';
@@ -381,8 +410,37 @@
     activeBaitSpeech = { num, kind };
     updateBaitAudioButtons();
 
+    if (hasR2 && typeof Audio !== 'undefined') {
+      if (!arAudioEl) arAudioEl = new Audio();
+      arAudioEl.src = `${R2_AUDIO_BASE}/${encodeURIComponent(key)}.mp3`;
+      arAudioEl.playbackRate = chosenRate <= 0.7 ? 0.78 : 0.96;
+      arAudioEl.onended = () => {
+        if (mySession === ttsSessionId && activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
+          activeBaitSpeech = null;
+          updateBaitAudioButtons();
+        }
+      };
+      arAudioEl.onerror = () => {
+        if (mySession !== ttsSessionId) return;
+        if (synth) {
+          startSpeak();
+        } else {
+          if (typeof showToast === 'function') showToast('Gagal memuat audio Arab dari R2 — semak sambungan internet.');
+          if (activeBaitSpeech && activeBaitSpeech.num === num && activeBaitSpeech.kind === kind) {
+            activeBaitSpeech = null;
+            updateBaitAudioButtons();
+          }
+        }
+      };
+      const p = arAudioEl.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { if (arAudioEl.onerror) arAudioEl.onerror(); });
+      }
+      return;
+    }
+
     const startSpeak = () => {
-      if (mySession !== ttsSessionId) return;
+      if (mySession !== ttsSessionId || !synth) return;
       const utter = new SpeechSynthesisUtterance(spokenText);
       currentArabicUtterance = utter;
       if (arVoice) utter.voice = arVoice;
@@ -467,6 +525,7 @@
     if (!b) return;
     if (podcastPlaying) window.stopPodcast();
     stopBmAudioEl();
+    stopArAudioEl();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
     activeBaitSpeech = { num, kind: 'bm' };
@@ -511,8 +570,10 @@
   };
 
   window.stopAudio = function () {
+    ttsSessionId++;
     activeBaitSpeech = null;
     stopBmAudioEl();
+    stopArAudioEl();
     updateBaitAudioButtons();
     applyNasyidVolume();
     if ('speechSynthesis' in window) {
@@ -2828,6 +2889,7 @@
     if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
   });
 
+  loadR2AudioManifest();
   if ('serviceWorker' in navigator) {
     let swReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-tts5';
+const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-r2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css?v=19_drawer',
-  './app.js?v=19_drawer',
+  './app.js?v=19_drawer_r2',
   './data.js?v=18_translit',
   './manifest.json',
   './images/hero-bg.jpg',
