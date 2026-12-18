@@ -852,6 +852,7 @@
       document.getElementById('sec-maghza').classList.toggle('hidden', activeTab !== 'maghza');
       document.getElementById('sec-muhasabah').classList.toggle('hidden', activeTab !== 'muhasabah');
       document.getElementById('sec-quiz')?.classList.toggle('hidden', activeTab !== 'quiz');
+      document.getElementById('sec-pbi')?.classList.toggle('hidden', activeTab !== 'pbi');
       document.getElementById('sec-pdp').classList.toggle('hidden', activeTab !== 'pdp');
       syncDrawerTabs();
       renderAll();

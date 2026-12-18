@@ -1,10 +1,13 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-r2-pbi-buku';
+const CACHE_NAME = 'sudah-al-daiyah-master-v20-pbi';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css?v=19_drawer',
-  './app.js?v=19_drawer_r2',
+  './app.js?v=20_pbi',
   './data.js?v=18_translit',
+  './Gagasan_Ummah_Fadhilah_Kuasa_Nasional_dan_PBI.pdf',
+  './docs/Sumbangan_Sudah_al-Daiyah_Dalam_Ummah_Fadhilah_Kuasa_Nasional_dan_PBI.pdf',
+  './docs/Sumbangan_Sudah_al-Daiyah_Dalam_Ummah_Fadhilah_Kuasa_Nasional_dan_PBI.docx',
   './manifest.json',
   './images/hero-bg.jpg',
   './images/hero-bg-dark.jpg',
