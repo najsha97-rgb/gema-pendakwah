@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-r2';
+const CACHE_NAME = 'sudah-al-daiyah-master-v19-drawer-r2-pbi-buku';
 const CORE_ASSETS = [
   './',
   './index.html',

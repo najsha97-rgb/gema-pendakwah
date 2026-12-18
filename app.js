@@ -929,7 +929,7 @@
       </div>
       <div class="bi-block">
         <div class="col-ms ms-text">
-          <div class="col-label">Penutup Kitab (Khātimah)</div>
+          <div class="col-label">Penutup Buku (Khātimah)</div>
           <p style="white-space:pre-line;margin:0"><strong>${DATA.meta.khatimah_ms}</strong></p>
         </div>
         <div class="col-ar ar-text ar-only" dir="rtl">
@@ -945,7 +945,7 @@
     const noteCard = (DATA.meta.note_ms || DATA.meta.note_ar) ? `
       <div class="bi-block" style="border-color:var(--primary-mid);">
         <div class="col-ms ms-text" style="background:var(--surface-green);">
-          <div class="col-label">Nota Bahasa Tajuk Kitab (al-Qāmūs al-Muḥīṭ)</div>
+          <div class="col-label">Nota Bahasa Tajuk Buku (al-Qāmūs al-Muḥīṭ)</div>
           <p style="margin:0 0 8px;font-weight:600;color:var(--primary);">${DATA.meta.subtitle_ms || ''}</p>
           <p style="margin:0;white-space:pre-line">${DATA.meta.note_ms || ''}</p>
         </div>
