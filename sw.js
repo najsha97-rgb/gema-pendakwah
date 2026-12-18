@@ -1,5 +1,6 @@
-const CACHE_NAME = 'sudah-al-daiyah-master-v20-pbi';
+const CACHE_NAME = 'sudah-al-daiyah-master-v20-pbi-infaq';
 const CORE_ASSETS = [
+  './images/qr-infaq-duitnow.jpg',
   './',
   './index.html',
   './styles.css?v=19_drawer',
